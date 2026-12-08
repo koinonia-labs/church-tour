@@ -22,3 +22,5 @@
 1. 옛 주소(GitHub Pages)는 끄지 않는다. 이미 돌린 초대 링크와 카카오톡 미리보기가 계속 열려야 한다.
 2. `server/wrangler.toml` 의 `ALLOWED_ORIGINS` 에 새 주소를 넣고 다시 배포 (0001).
 3. `game.html`, `index.html` 의 `og:image`, `og:url` 을 새 주소로.
+4. **게임 저장은 주소(도메인)마다 따로다.** 진행, 가방, 모습은 브라우저 localStorage 라 새 주소에서는 처음부터 시작한다. 1장 축제 전에 옮기거나, 옮긴 뒤 옛 주소에 "새 주소로 가면 처음부터예요" 안내를 둔다.
+5. GitHub 계정을 새로 만들지 않는다 (무료 개인 계정은 한 사람에 하나). GitHub 안에서 이름을 바꾸려면 무료 Organization(`교회이름.github.io`)에 저장소를 새로 만든다. 저장소를 옮기면(transfer) 옛 Pages 주소는 따라오지 않고 끊긴다.
