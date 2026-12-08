@@ -122,7 +122,12 @@ function saveKeep() { try { localStorage.setItem("tour.game.keep", JSON.stringif
 // 장을 시작할 때 이어지는 물건을 가방에 넣고, 모습은 모든 장이 같게
 function joinKeep() {
   KEEP.items.forEach(function (i) { if (ITEMS[i] && !has(i)) st.items.push(i); });
-  Object.keys(KEEP.counts).forEach(function (i) { st.counts[i] = Math.max(st.counts[i] || 0, KEEP.counts[i]); });
+  // 여러 개 모으는 이어지는 물건(캔디)은 KEEP 의 개수가 맞는 값. 앞 장을 다시 해서 줄었으면 이 장 저장도 따라 줄인다
+  Object.keys(ITEMS).forEach(function (i) {
+    if (!ITEMS[i].keep || !ITEMS[i].total) return;
+    st.counts[i] = KEEP.counts[i] || 0;
+    if (!st.counts[i]) st.items = st.items.filter(function (x) { return x !== i; });
+  });
   if (KEEP.look) st.look = KEEP.look; else { KEEP.look = st.look; saveKeep(); }
 }
 // 장을 처음부터 하면 그 장에서 받는 이어지는 물건도 비운다 (장의 finds, 사람의 acts·give, 만남의 reward 에서 받는 것)
@@ -151,6 +156,27 @@ function clearKeep(ch) {
     delete KEEP.counts[i]; KEEP.items = KEEP.items.filter(function (x) { return x !== i; });
   });
   saveKeep();
+}
+// 장을 처음부터 하면 그 장과 뒤 장에서 받는 이어지는 물건을 모두 비운다 (2장을 다시 하면 3장의 독수리도 아직 없다)
+function clearKeepFrom(ch) {
+  var all = G.chapters || [], at = all.indexOf(ch);
+  (at < 0 ? [ch] : all.slice(at)).forEach(clearKeep);
+}
+// 뒤 장을 이어서 하면 그 장 저장에 남아 있는 이어지는 물건을 KEEP 에 다시 넣는다 (그 장에서 이미 받은 것이니까)
+function rejoinKeep(ch) {
+  var gets = chapterGets(ch), dirty = false;
+  (ch.finds || []).forEach(function (f) {
+    var k = findKey(f), it = ITEMS[f.item] || {};
+    if (!it.keep || !st.found[k] || KEEP.found[k]) return;
+    KEEP.found[k] = true; dirty = true;
+    if (it.total) KEEP.counts[f.item] = (KEEP.counts[f.item] || 0) + 1;
+    if (KEEP.items.indexOf(f.item) < 0) KEEP.items.push(f.item);
+  });
+  Object.keys(gets).forEach(function (i) {
+    var it = ITEMS[i] || {};
+    if (it.keep && !it.total && has(i) && KEEP.items.indexOf(i) < 0) { KEEP.items.push(i); dirty = true; }
+  });
+  if (dirty) saveKeep();
 }
 function has(item) { return st.items.indexOf(item) >= 0; }
 function addItem(item) {
