@@ -20,12 +20,12 @@ function tryMove(d) {
 }
 function arrived() {
   var m = maps[P.map];
+  // 아직 준비 중인 곳(예: 1층 바깥 문, 1장의 5층 계단)에 들어서면 안내만 하고 한 칸 물러선다. 계단보다 먼저 본다
+  var z = (G.soon || []).filter(function (s) { return inBox(s, P.map, P.x, P.y); })[0];
+  if (z) { held = []; updateHud(); return talk("", z.say || ["여기는 지금 준비 중이에요."], function () { P.x = P.fx; P.y = P.fy; P.dir = BACK[P.dir]; save(); }); }
   var stp = tileAt(m, P.x, P.y) === "s" && stairsAt(m, P.x, P.y);
   if (stp && maps[stp.sx.to]) return useStairs(stp.sx);
   updateHud(); netPos(); save();
-  // 아직 준비 중인 곳(예: 1층 바깥 문)에 들어서면 안내만 하고 한 칸 물러선다
-  var z = (G.soon || []).filter(function (s) { return inBox(s, P.map, P.x, P.y); })[0];
-  if (z) { held = []; return talk("", z.say || ["여기는 지금 준비 중이에요."], function () { P.x = P.fx; P.y = P.fy; P.dir = BACK[P.dir]; save(); }); }
   // 어두운 곳에 처음 들어서면 한마디 (예: 작은 조명을 켰어요)
   // door 가 있으면 그 칸(통로)을 지날 때, 없으면 어두운 칸에 들어설 때. 그때부터 조명이 켜진다
   var dk = (G.dark || []).filter(function (d) {

@@ -37,7 +37,7 @@ function inBox(b, map, x, y) { return b && b.map === map && x >= b.x && x < b.x 
 // chapters 가 없으면 game 설정 자체를 한 장으로 본다 (예전 config 형식도 그대로 동작)
 var CH_KEYS = ["chapter", "title", "subtitle", "start", "intro", "quests", "doneText", "finds", "encounters", "spots", "theme", "invite", "cafeNeed", "dark"];
 var BASE = {};
-CH_KEYS.concat(["items", "look"]).forEach(function (k) { BASE[k] = G[k]; });
+CH_KEYS.concat(["items", "look", "soon"]).forEach(function (k) { BASE[k] = G[k]; });
 // hidden: true 인 장은 아직 공개 전. 주소에 #ch3 처럼 그 장 이름을 적어야만 나온다 (시험용)
 function hashTag(id) { return location.hash.slice(1).split("&").indexOf(id) >= 0; }
 var CHAPTERS = G.chapters && G.chapters.length ? G.chapters.filter(function (c) { return !c.hidden || hashTag(c.id); }) : [{ id: "" }];
@@ -51,6 +51,7 @@ function applyChapter(ch) {
   CH = ch;
   CH_KEYS.forEach(function (k) { G[k] = ch[k] !== undefined ? ch[k] : BASE[k]; });
   G.items = merged(BASE.items, ch.items); G.look = merged(BASE.look, ch.look);
+  G.soon = (BASE.soon || []).concat(ch.soon || []);   // 장마다 더 막을 곳 (예: 1장은 5층 계단)
   Object.keys(maps).forEach(function (id) {
     maps[id].objs = BASE_OBJS[id].map(copyObj).concat((ch.people || []).filter(function (p) { return p.map === id; }).map(copyObj));
   });
