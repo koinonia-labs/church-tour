@@ -145,7 +145,7 @@ quests: [
 - LTE 에서 첫 화면까지 걸리는 시간. 3초를 넘으면 사진을 더 줄인다.
 
 ## 8. 배포
-지금: GitHub Pages 로 공개 (https://hhong0326.github.io/church-tour/, 저장소 hhong0326/church-tour).
+지금: GitHub Pages 로 공개 (https://koinonia-labs.github.io/church-tour/, 저장소 koinonia-labs/church-tour). 2026-12-09 에 개인 계정에서 Organization 으로 옮김 (docs/adr/0004).
 사진도 저장소에 함께 공개하고, 사진은 MIT 에서 제외한다고 README 에 적었다. 아래는 처음 계획.
 
 1. GitHub 공개 저장소 생성 (이름과 LICENSE 저작권자 표기는 사용자에게 확인)

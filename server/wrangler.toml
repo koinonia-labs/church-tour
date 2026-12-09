@@ -6,7 +6,7 @@ compatibility_date = "2026-11-01"
 
 [vars]
 # 접속을 허용할 사이트 주소. 비우면 어디서나 접속할 수 있습니다.
-ALLOWED_ORIGINS = "https://hhong0326.github.io,http://localhost:8080"
+ALLOWED_ORIGINS = "https://koinonia-labs.github.io,https://hhong0326.github.io,http://localhost:8080"
 
 [[durable_objects.bindings]]
 name = "ROOM"
