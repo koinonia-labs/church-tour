@@ -14,3 +14,4 @@
 | [0004](0004-hosting.md) | 호스팅: GitHub Pages 유지 | 결정 (옮길 때 기준 포함) |
 | [0005](0005-3f-multi-plane-contest.md) | 3층도 함께하기: 종이비행기 기록 겨루기 | 결정 |
 | [0006](0006-ability-rewards.md) | 능력 보상: 기본은 깎지 않고 위에 얹는다 | 결정 |
+| [0007](0007-sanctuary-prayer-space.md) | 본당 기도제목 공간 (촛불 기도 권장) | 제안 (미룸) |
