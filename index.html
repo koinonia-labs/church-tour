@@ -697,7 +697,16 @@ function noteOff(midi) {
 }
 
 /* 줄 소리 (Karplus-Strong 방식으로 줄 울림을 계산) */
-var ksCache = {}, distCurve = null;
+var ksCache = {}, distCurve = null, echoIn = null;
+// 일렉 기타에만 쓰는 짧은 울림: 0.14초 뒤 한 번 더, 점점 작게
+function cleanEcho(a) {
+  if (echoIn) return echoIn;
+  echoIn = a.createGain(); echoIn.gain.value = 0.18;
+  var dl = a.createDelay(1), fb = a.createGain(), tone = a.createBiquadFilter();
+  dl.delayTime.value = 0.14; fb.gain.value = 0.25; tone.type = "lowpass"; tone.frequency.value = 2400;
+  echoIn.connect(dl); dl.connect(tone); tone.connect(fb); fb.connect(dl); tone.connect(master);
+  return echoIn;
+}
 function ksBuffer(f, kind) {
   var a = actx, sr = a.sampleRate, key = kind + Math.round(f * 10);
   if (ksCache[key]) return ksCache[key];
@@ -719,9 +728,12 @@ function pluck(midi, kind, delay) {
   var s = a.createBufferSource(), g = a.createGain();
   s.buffer = ksBuffer(hz(midi), kind); s.connect(g);
   if (kind === "electric") {
-    if (!distCurve) { distCurve = new Float32Array(1024); for (var i = 0; i < 1024; i++) distCurve[i] = Math.tanh((i / 512 - 1) * 4); }
-    var ws = a.createWaveShaper(), g2 = a.createGain(); ws.curve = distCurve;
-    g.gain.value = 1.6; g2.gain.value = 0.22; g.connect(ws); ws.connect(g2); g2.connect(master);
+    // 깔끔한(클린) 일렉: 일그러뜨리지 않고, 아주 살짝만 둥글게. 낮은 웅웅거림과 높은 지글거림을 걸러 내고 짧은 울림(딜레이)을 조금 섞는다
+    if (!distCurve) { distCurve = new Float32Array(1024); for (var i = 0; i < 1024; i++) distCurve[i] = Math.tanh((i / 512 - 1) * 1.2) / Math.tanh(1.2); }
+    var ws = a.createWaveShaper(), hp = a.createBiquadFilter(), lp = a.createBiquadFilter(), g2 = a.createGain();
+    ws.curve = distCurve; hp.type = "highpass"; hp.frequency.value = 90; lp.type = "lowpass"; lp.frequency.value = 3600; lp.Q.value = 0.5;
+    g.gain.value = 0.9; g2.gain.value = 0.6;
+    g.connect(ws); ws.connect(hp); hp.connect(lp); lp.connect(g2); g2.connect(master); g2.connect(cleanEcho(a));
   } else { g.gain.value = kind === "bass" ? 1.1 : 0.5; g.connect(master); }
   s.start(a.currentTime + (delay || 0));
 }
