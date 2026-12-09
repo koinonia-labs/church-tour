@@ -53,12 +53,42 @@ function callAt() {
   return hit;
 }
 function callStop(o, a) {
+  o.home = { x: o.x, y: o.y, dir: o.dir };   // 다 끝나면 돌아갈 자리
   // 서로 마주 본다
   var dx = P.x - o.x, dy = P.y - o.y;
   o.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
   P.dir = BACK[o.dir];
   blip();
-  talk(nameOf(o), a.call.say || ["저기요! 잠깐만요!"], function () { runAct(o, a); });
+  // 첫마디로 부르고, 내 앞까지 뛰어와서 나머지 말을 한다 (2장 시온이·새 친구처럼 걸어서). 다 끝나면 제자리로 돌아간다
+  var say = a.call.say || ["저기요! 잠깐만요!"], name = nameOf(o);
+  talk(name, say.slice(0, 1), function () {
+    comeTo(o, function () {
+      var go = function () { runAct(o, a); };
+      if (say.length > 1) talk(name, say.slice(1), go); else go();
+    });
+  });
+}
+// 사람이 내 앞 칸까지 걸어온다. 오는 동안은 움직이지 않는다
+function comeTo(o, cb) {
+  var m = maps[P.map], path = walkPath(m, o.x, o.y, P.x, P.y);
+  if (!path || path.length <= 2) { o.home = null; return cb(); }   // 길이 없거나 이미 옆이면 그대로
+  path.pop();
+  busyUntil = performance.now() + 60000;
+  o.leaving = true;   // 걷는 모습(view.js)과 길 찾기에서 비켜 주기
+  walkers.push({ o: o, path: path, t: 0, k: 0, ms: STEP_MS * 0.7, done: function () {
+    var dx = P.x - o.x, dy = P.y - o.y;
+    o.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+    P.dir = BACK[o.dir]; busyUntil = 0; cb();
+  } });
+}
+// 할 일을 마친 뒤 제자리로 걸어서 돌아간다 (comeTo 로 왔던 사람)
+function goHome(o) {
+  var h = o.home; if (!h) return;
+  var path = walkPath(maps[P.map], Math.round(o.x), Math.round(o.y), h.x, h.y);
+  o.home = null;
+  if (!path || path.length < 2) return;
+  o.leaving = true;
+  walkers.push({ o: o, path: path, t: 0, k: 0, done: function () { o.dir = h.dir; } });
 }
 function useStairs(sx) {
   held = []; busyUntil = performance.now() + 500;
@@ -115,9 +145,10 @@ function walkStep(dt) {
   walkers = walkers.filter(function (w) {
     if (w.hold) return true;
     var a = w.path[w.k], b = w.path[w.k + 1];
-    if (!b) { w.o.leaving = false; w.o.x = a[0]; w.o.y = a[1]; return false; }
-    w.t += dt / (STEP_MS * 1.3);
-    if (w.t >= 1) { w.t = 0; w.k++; a = b; b = w.path[w.k + 1]; if (!b) { w.o.leaving = false; return false; } }
+    var end = function (p) { w.o.leaving = false; w.o.x = p[0]; w.o.y = p[1]; if (w.done) w.done(); return false; };
+    if (!b) return end(a);
+    w.t += dt / (w.ms || STEP_MS * 1.3);
+    if (w.t >= 1) { w.t = 0; w.k++; a = b; b = w.path[w.k + 1]; if (!b) return end(a); }
     w.o.dir = b[0] > a[0] ? "right" : b[0] < a[0] ? "left" : b[1] > a[1] ? "down" : "up";
     w.o.x = a[0] + (b[0] - a[0]) * w.t; w.o.y = a[1] + (b[1] - a[1]) * w.t; w.o.walking = true;
     return true;
@@ -254,6 +285,7 @@ function runAct(o, a) {
     emit("talk:" + o.id); save();
     talk(nameOf(o), a.done || [], function () {
       walkers.forEach(function (w) { w.hold = false; });
+      goHome(o);
       if (a.chain) { var nx = (o.acts || []).filter(function (b) { return evAll(b.after) && !(b.emit && st.ev[b.emit]); })[0]; if (nx) return runAct(o, nx); }   // chain: 다음 할 일로 바로 이어짐
       if (o.invite && st.q >= QUESTS.length) showInvite();
     });
