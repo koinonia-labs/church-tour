@@ -58,11 +58,11 @@ function chipSong(x) {
   ev.sort(function (a, b) { return a.t - b.t; });
   return { spb: 60 / ((x.tempo || 90) * 1.12), ev: ev, len: len, gap: x.gap == null ? 2 : x.gap };
 }
-// 평소 음악: 장에 bgm 이 있으면 그 곡들 (곡 이름이면 config.js 의 bgm.songs 에서 찾고, 곡이면 그대로), 없으면 bgm.songs 전부
+// 평소 음악: 장에 bgm 이 있으면 그 곡들 (곡 이름이면 config.js 의 bgm.songs, 없으면 songs(따라 치기) 에서 찾고, 곡이면 그대로), 없으면 bgm.songs 전부
 function chapterSongs() {
-  var all = (T.bgm && T.bgm.songs) || [], list = CH && CH.bgm ? CH.bgm.map(function (s) {
+  var bg = (T.bgm && T.bgm.songs) || [], all = bg.concat(T.songs || []), list = CH && CH.bgm ? CH.bgm.map(function (s) {
     return typeof s === "string" ? all.filter(function (x) { return x.title === s; })[0] : s;
-  }).filter(Boolean) : all;
+  }).filter(Boolean) : bg;
   return list.map(chipSong).filter(function (x) { return x.ev.length; });
 }
 var CHIP = chapterSongs();
