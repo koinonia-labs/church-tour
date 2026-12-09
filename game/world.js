@@ -35,7 +35,7 @@ function inBox(b, map, x, y) { return b && b.map === map && x >= b.x && x < b.x 
 /* ---------- 장 (chapters/) ---------- */
 // 장마다 사람, 대사, 미션, 아이템이 다르다. 지도와 악기, 안내판은 config.js 의 maps 를 모든 장이 같이 쓴다.
 // chapters 가 없으면 game 설정 자체를 한 장으로 본다 (예전 config 형식도 그대로 동작)
-var CH_KEYS = ["chapter", "title", "subtitle", "start", "intro", "quests", "doneText", "finds", "encounters", "spots", "theme", "invite", "cafeNeed", "dark"];
+var CH_KEYS = ["chapter", "title", "subtitle", "start", "intro", "quests", "doneText", "finds", "encounters", "spots", "theme", "invite", "cafeNeed", "dark", "sitAfter"];
 var BASE = {};
 CH_KEYS.concat(["items", "look", "soon"]).forEach(function (k) { BASE[k] = G[k]; });
 // hidden: true 인 장은 아직 공개 전. 주소에 #ch3 처럼 그 장 이름을 적어야만 나온다 (시험용)
@@ -94,7 +94,7 @@ function load(ch) {
 }
 function save() {
   try {
-    localStorage.setItem(saveKey(), JSON.stringify({ st: st, map: P.map, x: P.x, y: P.y, dir: P.dir }));
+    localStorage.setItem(saveKey(), JSON.stringify({ st: st, map: P.map, x: P.sit ? P.sit.x : P.x, y: P.sit ? P.sit.y : P.y, dir: P.dir }));
     if (CH.id) localStorage.setItem("tour.game.last", CH.id);
   } catch (e) {}
 }

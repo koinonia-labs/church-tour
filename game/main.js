@@ -55,6 +55,7 @@ function begin(fresh) {
   else if (saved && saved.st) { rejoinKeep(CH); joinKeep(); }   // 뒤 장을 이어서 하면 그 장에서 받은 물건을 되살림
   if (!fresh && saved && maps[saved.map]) { P.map = saved.map; P.x = saved.x; P.y = saved.y; P.dir = saved.dir || "down"; }
   else { P.map = S0.map; P.x = S0.x; P.y = S0.y; P.dir = S0.dir || "down"; }
+  P.sit = null;
   $("title").hidden = true; audio();
   if (pref() !== "off") chipStart(); else soundBtn();
   placeEncounters(); updateHud(); updateQuest(); updateBag(); save();

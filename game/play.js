@@ -8,7 +8,13 @@ function busy() {
   return !$("dialog").hidden || !$("menu").hidden || !$("bag").hidden || !$("overlay").hidden || !$("inviteV").hidden ||
     !$("title").hidden || !$("battle").hidden || !$("chat").hidden || performance.now() < busyUntil;
 }
+// 본당 의자(h)에 앉기: 의자 칸으로 올라가 무대 쪽을 본다 (3장 새 친구 가족처럼). 방향 버튼을 누르면 앉기 전 자리로 일어난다
+// 장의 sitAfter 일이 있으면 그 뒤부터 (1장: 성경책을 찾은 뒤. 그 전에는 의자를 살펴보기만)
+function canSit() { return !G.sitAfter || !!st.ev[G.sitAfter]; }
+function sitDown(x, y) { P.sit = { x: P.x, y: P.y }; P.x = P.fx = x; P.y = P.fy = y; P.dir = "up"; P.moving = false; blip(); netPos(); save(); }
+function standUp(d) { P.x = P.fx = P.sit.x; P.y = P.fy = P.sit.y; P.sit = null; P.dir = d; P.moving = false; netPos(); save(); }
 function tryMove(d) {
+  if (P.sit) return standUp(d);
   P.dir = d;
   var m = maps[P.map], nx = P.x + DX[d], ny = P.y + DY[d];
   // 어두운 곳: 비출 것(need, 예: 바울의 작은 조명)이 없으면 들어가지 못한다
@@ -114,9 +120,11 @@ function interact() {
   // 살펴보는 칸 (장의 spots. 예: 거울에 비친 반짝임). 말을 하고 emit 일을 남긴다
   var sp = spotAt(P.map, fx, fy);
   if (sp && sp.tile && o && o.type === "person") sp = null;   // 의자에 앉은 사람에게는 말을 건다 (3장 새 친구 가족)
-  if (sp) { blip(); return runSpot(sp); }
   // 숨겨진 물건 찾기. 물건 위(예: 트리 꼭대기)에 숨은 것도 먼저 찾는다
   var f = findAt(P.map, fx, fy);
+  // 빈 의자: 숨은 물건이 없으면 앉는다. 의자 칸의 일(3장 기도, 송구영신예배)은 앉은 다음에 이어진다
+  if (ch === "h" && !P.sit && !f && !o && canSit()) { sitDown(fx, fy); if (sp) return runSpot(sp); return; }
+  if (sp) { blip(); return runSpot(sp); }
   if (f) {
     blip();
     if (f.need && !has(f.need)) return talk("", f.needSay || ["무언가가 더 있어야 할 것 같아요."], null);

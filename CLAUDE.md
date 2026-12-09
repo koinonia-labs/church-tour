@@ -57,7 +57,7 @@ python3 -m http.server 8000
 - 할 일과 살펴보기: `runAct`(acts: say → choose/game → get, emit → done, `chain` 다음 할 일, `leave` 걸어 나가기 `leaveTo`/`walkPath`/`walkStep`), `findAt`/`gotFind`(after, need, game), `spotAt`/`runSpot`(거울 같은 칸, `tile` 로 의자 어디든, `games` 로 미니게임 여럿 차례로)
 - 미니게임: `startMini`/`endMini`/`miniAgain`(mini.js, `#battle` 틀을 빌려 씀), `MINI.planeshot`, `MINI.starpuzzle`, `MINI.stagelight`, `MINI.carolquiz`(`flash` 로 번쩍이며 시작, 끝날 때 `end` 로 음악 되돌림), `MINI.scene`(엔딩 같은 짧은 장면, `worship` 무대와 카운트다운), `MINI.cardcatch`(날리는 카드 받기), `MINI.wordpuzzle`(표어 낱말 맞추기)
 - 그림(art.js): `TILE`(바닥, 벽), `THING`(악기, 물건), `personImg`(사람 16x16 도트, `POSE`, 머리 모양 `HAIR`, 치마·아이)
-- 지도, 움직임: `maps`, `stairsAt`(world.js), `walkable`, `tryMove`(play.js), `tick`, `draw`(view.js), 걸음 빠르기 `stepMs`(아이템 `speed`), 숨은 곳 반짝임(view.js, finds 의 `see`)
+- 지도, 움직임: `maps`, `stairsAt`(world.js), `walkable`, `tryMove`(play.js), `tick`, `draw`(view.js), 걸음 빠르기 `stepMs`(아이템 `speed`), 의자에 앉기 `sitDown`/`standUp`(`P.sit`, 장의 `sitAfter`), 숨은 곳 반짝임(view.js, finds 의 `see`)
 - 살펴보기, 대화, 고르기 창: `interact`, `talk`/`advance`, `openMenu`/`menuPick` (엘리베이터 `elevatorMenu`, 카페 음료 `cafeMenu`)
 - 미션, 아이템: `emit`(일어난 일 기억, 앞질러도 진행), `updateQuest`, `addItem`/`dropItem`, `useObject`(사람 give, 이름표 `nameOf`/nameIf, 카페는 `cafeMenu` 로 교환권), 가방 `openBag`(아이템 notes)
 - 만남(battle.js, 아이가 튀어나오는 화면): `checkEncounter`(arrived 에서), `startBattle`, `battleMenu`, `quiz`(성경 골든벨), `planeStart`/`battleA`/`bDraw`(종이비행기), `pongStart`/`pongA`/`pongDraw`(탁구, pingpong.js), `bondUp`(친해지기, `must` 놀이를 이겨야 마지막 칸), `placeEncounters`
