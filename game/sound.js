@@ -37,9 +37,9 @@ function stepsSound() { var a = audio(); if (!a) return; [55, 52, 55, 52].forEac
 function ding() { var a = audio(); if (!a) return; beep(88, a.currentTime, 0.5, "sine", 0.12); beep(84, a.currentTime + 0.25, 0.8, "sine", 0.12); }
 function fanfare() { var a = audio(); if (!a) return; [72, 76, 79, 84].forEach(function (m, i) { beep(m, a.currentTime + i * 0.09, i === 3 ? 0.35 : 0.08, "pulse", 0.08); }); }
 
-// 성탄 느낌 (장의 bgmBells): 멜로디 한 옥타브 위 종소리(글로켄슈필처럼 맑게 울리다 사라짐), 박마다 썰매 방울(높은 잡음)
+// 성탄 느낌 (장의 bgmBells): 멜로디 한 옥타브 위 종소리(글로켄슈필처럼 맑게 울리다 사라짐), 박마다 징글스틱(썰매 방울)
 function bell(m, when, dest) {
-  [[1, 0.035, 0.9], [2.76, 0.012, 0.35]].forEach(function (p) {   // 기본음 + 종 특유의 어긋난 배음
+  [[1, 0.075, 1.0], [2.76, 0.025, 0.4], [5.4, 0.01, 0.15]].forEach(function (p) {   // 기본음 + 종 특유의 어긋난 배음
     var o = actx.createOscillator(), g = actx.createGain();
     o.type = "sine"; o.frequency.value = hz(m) * p[0];
     g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(p[1], when + 0.004);
@@ -49,12 +49,21 @@ function bell(m, when, dest) {
 }
 var noiseBuf = null;
 function sleigh(when, dest) {
+  // 징글스틱을 한 번 흔들면 방울 여러 개가 조금씩 어긋나 "찰랑" 한다: 잡음 세 번 + 높은 쇳소리 몇 개
   if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.2, actx.sampleRate); var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  var s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
-  s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 7000;
-  var v = 0.03 + Math.random() * 0.01;   // 손으로 흔드는 것처럼 세기를 조금씩 다르게
-  g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(v, when + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.14);
-  s.connect(f); f.connect(g); g.connect(dest || out); s.start(when); s.stop(when + 0.16);
+  var v = 0.17 + Math.random() * 0.04;   // 손으로 흔드는 것처럼 세기를 조금씩 다르게
+  [0, 0.022, 0.047].forEach(function (dt, k) {
+    var s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(), t = when + dt + Math.random() * 0.006;
+    s.buffer = noiseBuf; f.type = "bandpass"; f.frequency.value = 6500; f.Q.value = 1.2;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * [1, 0.7, 0.45][k], t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    s.connect(f); f.connect(g); g.connect(dest || out); s.start(t, Math.random() * 0.08); s.stop(t + 0.1);
+  });
+  [5200, 6600, 8100, 9400].forEach(function (fq) {
+    var o = actx.createOscillator(), g = actx.createGain(), t = when + Math.random() * 0.03;
+    o.type = "sine"; o.frequency.value = fq * (0.97 + Math.random() * 0.06);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.012, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+    o.connect(g); g.connect(dest || out); o.start(t); o.stop(t + 0.17);
+  });
 }
 function jingle() { var a = audio(); if (!a) return; [64, 67, 71, 76, 74, 79].forEach(function (m, i) { beep(m, a.currentTime + i * 0.08, i === 5 ? 0.3 : 0.07, "pulse", 0.07); }); }
 function whoosh() { var a = audio(); if (!a) return; for (var i = 0; i < 6; i++) beep(86 - i * 3, a.currentTime + i * 0.05, 0.05, "triangle", 0.06); }
