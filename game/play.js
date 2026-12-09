@@ -38,7 +38,27 @@ function arrived() {
     return d.emit && !st.ev[d.emit] && !(d.until && st.ev[d.until]) && (!d.need || has(d.need)) && inBox(d.door || d, P.map, P.x, P.y);
   })[0];
   if (dk) { held = []; emit(dk.emit); save(); return talk("", dk.say || [], checkEncounter); }
+  // 사람이 불러 세우기 (acts 의 call): 할 일이 열린 뒤 그 구역에 들어서면 그 사람이 먼저 불러 세운다 (예: 3장 하준이의 종이 독수리)
+  var cl = callAt();
+  if (cl) { held = []; return callStop(cl.o, cl.a); }
   checkEncounter();
+}
+function callAt() {
+  var hit = null;
+  maps[P.map].objs.forEach(function (o) {
+    if (hit || o.type !== "person" || !o.acts || !visible(o)) return;
+    var a = o.acts.filter(function (a) { return evAll(a.after) && !(a.emit && st.ev[a.emit]); })[0];
+    if (a && a.call && inBox(merged({ map: P.map }, a.call), P.map, P.x, P.y)) hit = { o: o, a: a };
+  });
+  return hit;
+}
+function callStop(o, a) {
+  // 서로 마주 본다
+  var dx = P.x - o.x, dy = P.y - o.y;
+  o.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+  P.dir = BACK[o.dir];
+  blip();
+  talk(nameOf(o), a.call.say || ["저기요! 잠깐만요!"], function () { runAct(o, a); });
 }
 function useStairs(sx) {
   held = []; busyUntil = performance.now() + 500;
