@@ -65,4 +65,4 @@ python3 -m http.server 8000
 - 투어 화면 띄우기: `openTour`, `message` 수신 (coupon 이면 교환권 `st.ticket`)
 - 종이비행기 기록 겨루기(planefly.js): `planeBoard`(지도의 planeboard 앞에서 A), `MINI.planefly`, 내 최고 기록 `KEEP.planeBest`, 방 최고 기록 `net.best`
 - 함께하기(net.js): `netZone`(구역 안에서만 연결, `ZONES` 구역마다 방이 다름), `netConnect`/`netPos`/2초 재전송, `others`, 채팅 `#chat`(머리 위 말풍선, `chatMs`). 서버는 `server/worker.js`
-- 소리(sound.js): `chipStart`/`chipPump`(bgm 을 사각파로), `chipSwap`(만남 화면 음악 `battleBgm` 으로 바꾸기), `blip`, `ding`, `fanfare`
+- 소리(sound.js): `chipStart`/`chipPump`(bgm 을 사각파로), `chipSwap`(만남 화면 음악 `battleBgm` 으로 바꾸기), 성탄 장의 종소리·썰매 방울 `bell`/`sleigh`(장의 `bgmBells`), `blip`, `ding`, `fanfare`

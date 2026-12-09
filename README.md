@@ -87,6 +87,7 @@
 - `dark: [{ map, x, y, w, h, until, need, needSay, say, emit, door }]`: 어두운 곳. 칸마다 어둡게 덮고, `need` 아이템(예: 작은 조명)이 있으면 내 둘레만 보입니다. 없으면 들어가지 못하고 `needSay`. 처음 들어설 때(`door` 를 적으면 그 칸, 예: 방 앞 통로를 지날 때) `say` 와 `emit` 일이 생기고 그때부터 조명이 켜집니다. `until` 일이 생기면 불이 켜집니다 (3장: 5층 거울방부터 골방까지, 신명기와 친해지면 밝아짐)
 - 의자처럼 `tile` 로 정한 살펴보는 칸 위에 사람이 앉아 있으면, 그 칸에서는 사람에게 말을 겁니다 (3장 본당 의자의 새 친구 가족)
 - `bgm`: 이 장의 배경 음악. `bgm.songs` 나 `songs`(따라 치기) 의 곡 이름, 또는 곡(같은 형식)을 적습니다. 장마다 곡이 겹치지 않게 고르면 장이 바뀌는 느낌이 납니다. 저작권이 끝난 곡만 씁니다
+- `bgmBells: true`: 배경 음악 멜로디에 종소리를, 박마다 썰매 방울을 살짝 얹습니다 (성탄 장 분위기. 만남 화면 음악에는 안 얹음)
 - 미니게임은 `game/` 에 파일 하나씩 있습니다: `planeshot`(종이비행기로 맞히기), `starpuzzle`(별조각 맞추기, `gameOpt.helper` 가 마지막 조각을 끼움), `stagelight`(조명 차례 맞추기, `gameOpt.actors`), `scene`(짧은 장면. `gameOpt.cast` 사람과 무대 자리, `steps` 차례로 나와 대사(`in` 은 여럿도 됨, `wait` 대사 전 기다림), `fx` 효과(`count` A 를 누를 때마다 5·4·3·2·1, `newyear` 불꽃 등), `stage: "worship"` 이면 십자가 벽. 2장·3장 엔딩), `cardcatch`(바람에 날리는 카드를 ◀ ▶ 로 받기, `gameOpt.cards` 수, `last` 마지막 카드 색, `gets` 이기면 넣을 아이템 목록), `wordpuzzle`(표어 낱말을 차례대로 골라 빈칸에 놓기, `gameOpt.words`, `title`, `done`. 틀려도 다시 고름), `carolquiz`(한 소절 듣고 곡 맞히기, `gameOpt.questions: [{ notes, tempo, answer, options }]`. 듣는 동안만 음악이 멈춤, 만남처럼 번쩍이며 시작). 새 미니게임은 `MINI.이름 = { title, start, a, dir, tap, draw, end }` 로 만듭니다. `flash: true` 를 넣으면 만남 화면처럼 번쩍이며 넘어갑니다 (`game/mini.js` 참고)
 
 ### 함께하기 (선택)

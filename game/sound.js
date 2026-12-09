@@ -37,6 +37,25 @@ function stepsSound() { var a = audio(); if (!a) return; [55, 52, 55, 52].forEac
 function ding() { var a = audio(); if (!a) return; beep(88, a.currentTime, 0.5, "sine", 0.12); beep(84, a.currentTime + 0.25, 0.8, "sine", 0.12); }
 function fanfare() { var a = audio(); if (!a) return; [72, 76, 79, 84].forEach(function (m, i) { beep(m, a.currentTime + i * 0.09, i === 3 ? 0.35 : 0.08, "pulse", 0.08); }); }
 
+// 성탄 느낌 (장의 bgmBells): 멜로디 한 옥타브 위 종소리(글로켄슈필처럼 맑게 울리다 사라짐), 박마다 썰매 방울(높은 잡음)
+function bell(m, when, dest) {
+  [[1, 0.035, 0.9], [2.76, 0.012, 0.35]].forEach(function (p) {   // 기본음 + 종 특유의 어긋난 배음
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.value = hz(m) * p[0];
+    g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(p[1], when + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + p[2]);
+    o.connect(g); g.connect(dest || out); o.start(when); o.stop(when + p[2] + 0.02);
+  });
+}
+var noiseBuf = null;
+function sleigh(when, dest) {
+  if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.2, actx.sampleRate); var d = noiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  var s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  s.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 7000;
+  var v = 0.03 + Math.random() * 0.01;   // 손으로 흔드는 것처럼 세기를 조금씩 다르게
+  g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(v, when + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.14);
+  s.connect(f); f.connect(g); g.connect(dest || out); s.start(when); s.stop(when + 0.16);
+}
 function jingle() { var a = audio(); if (!a) return; [64, 67, 71, 76, 74, 79].forEach(function (m, i) { beep(m, a.currentTime + i * 0.08, i === 5 ? 0.3 : 0.07, "pulse", 0.07); }); }
 function whoosh() { var a = audio(); if (!a) return; for (var i = 0; i < 6; i++) beep(86 - i * 3, a.currentTime + i * 0.05, 0.05, "triangle", 0.06); }
 
@@ -63,7 +82,11 @@ function chapterSongs() {
   var bg = (T.bgm && T.bgm.songs) || [], all = bg.concat(T.songs || []), list = CH && CH.bgm ? CH.bgm.map(function (s) {
     return typeof s === "string" ? all.filter(function (x) { return x.title === s; })[0] : s;
   }).filter(Boolean) : bg;
-  return list.map(chipSong).filter(function (x) { return x.ev.length; });
+  return list.map(chipSong).filter(function (x) { return x.ev.length; }).map(function (sg) {
+    // 장의 bgmBells: 박마다 썰매 방울 (v: -1). 종소리는 chipPump 에서 멜로디에 얹는다
+    if (CH && CH.bgmBells) { for (var t = 0; t < sg.len; t++) sg.ev.push({ t: t, m: 0, d: 0.25, v: -1, n: 0 }); sg.ev.sort(function (a, b) { return a.t - b.t; }); sg.bells = true; }
+    return sg;
+  });
 }
 var CHIP = chapterSongs();
 onChapter.push(function () { var was = chip.list === CHIP; CHIP = chapterSongs(); if (was) chipSwap(CHIP); });
@@ -80,7 +103,8 @@ function chipPump() {
       if (when > until) return;
       if (when > actx.currentTime - 0.05) {
         var len = e.d * sg.spb * 0.88, w = Math.max(when, actx.currentTime);
-        if (e.v === 0) beep(e.m, w, len, "pulse", 0.07, chip.gain);                    // 멜로디
+        if (e.v === -1) { sleigh(w, chip.gain); chip.i++; continue; }                   // 썰매 방울 (bgmBells)
+        if (e.v === 0) { beep(e.m, w, len, "pulse", 0.07, chip.gain); if (sg.bells) bell(e.m + 12, w, chip.gain); }   // 멜로디 (+종소리)
         else if (e.v === e.n - 1) beep(e.m, w, len, "triangle", 0.13, chip.gain);      // 베이스
         else if (e.v === 1) beep(e.m, w, len * 0.6, "square", 0.018, chip.gain);       // 화음 하나만 작게
       }
