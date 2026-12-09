@@ -19,6 +19,13 @@ function xmasWindow(R, f) {
   var lights = f ? ["#f0c040", "#e53935", "#7fe0a0", "#fbf7ee"] : ["#e53935", "#7fe0a0", "#fbf7ee", "#f0c040"];
   for (var i = 0; i < 4; i++) R(3 + i * 3, 12, 1, 1, lights[i]);
 }
+// 카페 카운터: 밝은 상판, 나무 앞판(세로 결), 그 위에 놓인 것은 칸마다 다르다 (tileKey 의 k<, kc, kg, k>)
+function counter(R) { wood(R); R(0, 3, 16, 5, "#efe6d2"); R(0, 3, 16, 1, "#fbf7ee"); R(0, 8, 16, 1, "#5a3a22"); R(0, 9, 16, 7, "#9c6a3c"); [2, 6, 10, 14].forEach(function (x) { R(x, 9, 1, 6, "#85572f"); }); R(0, 15, 16, 1, "#5a3a22"); }
+function board(R, k) {
+  wall(R); R(0, 2, 16, 10, "#6b4426"); R(0, 3, 16, 8, "#2b3a33");
+  if (k) { R(3, 4, 3, 3, "#f6f0e4"); R(6, 5, 1, 1, "#f6f0e4"); R(3, 8, 9, 1, "#cfd8d2"); R(12, 8, 2, 1, "#e0ad4e"); }
+  else { R(2, 4, 8, 1, "#f6f0e4"); R(2, 6, 10, 1, "#cfd8d2"); R(12, 6, 2, 1, "#e0ad4e"); R(2, 8, 6, 1, "#cfd8d2"); }
+}
 function wall(R) { R(0, 0, 16, 16, "#efe6d4"); R(0, 0, 16, 3, "#a2937b"); R(0, 13, 16, 3, "#d6c9b0"); }
 var TILE = {
   ".": floor,
@@ -34,7 +41,19 @@ var TILE = {
   },
   "t": function (R) { wood(R); R(1, 2, 14, 12, "#9c6a3c"); R(1, 12, 14, 2, "#7a4f2a"); R(2, 3, 12, 1, "#b88250"); },
   "c": function (R) { wood(R); R(4, 3, 8, 3, "#a9b43d"); R(4, 6, 8, 6, "#c8d455"); R(4, 12, 1, 3, "#555"); R(11, 12, 1, 3, "#555"); },
-  "k": function (R) { wood(R); R(0, 3, 16, 13, "#2f333a"); R(0, 3, 16, 3, "#5b616b"); R(0, 15, 16, 1, "#1d2025"); },
+  "k": function (R) { counter(R); },
+  // 왼쪽 끝: 컵 탑과 작은 화분
+  "k<": function (R) { counter(R); R(0, 3, 1, 13, "#5a3a22"); R(3, 0, 4, 6, "#fbf7ee"); R(3, 1, 4, 1, "#d9d2c3"); R(3, 3, 4, 1, "#d9d2c3"); R(3, 5, 4, 1, "#d9d2c3"); R(10, 2, 3, 2, "#3b7354"); R(11, 1, 1, 1, "#4f9a6a"); R(10, 4, 3, 2, "#b5652e"); },
+  // 빵·쿠키 진열장: 유리 너머로 두 칸
+  "kc": function (R) { counter(R); R(1, 0, 14, 8, "#5a3a22"); R(2, 1, 12, 6, "#dcecf2"); R(2, 4, 12, 1, "#9aa3ad"); R(3, 2, 3, 2, "#c98a3e"); R(7, 2, 2, 2, "#e0ad4e"); R(10, 2, 3, 2, "#8a5a2b"); R(3, 5, 2, 2, "#e8c27a"); R(6, 5, 3, 2, "#b5652e"); R(10, 5, 3, 2, "#f0d9a8"); R(2, 1, 1, 6, "#f6fbfd"); },
+  // 원두 그라인더와 컵 두 개
+  "kg": function (R) { counter(R); R(3, 0, 4, 2, "#6b4426"); R(3, 0, 4, 1, "#8a5a34"); R(4, 2, 2, 4, "#555a61"); R(3, 6, 4, 1, "#2a2d31"); R(9, 4, 2, 2, "#fbf7ee"); R(12, 4, 2, 2, "#fbf7ee"); R(9, 4, 2, 1, "#6b4426"); },
+  // 오른쪽 끝: 계산대 화면과 팁 병
+  "k>": function (R) { counter(R); R(15, 3, 1, 13, "#5a3a22"); R(4, 0, 7, 5, "#2a2d31"); R(5, 1, 5, 3, "#7fb3d5"); R(6, 2, 3, 1, "#fbf7ee"); R(6, 5, 3, 2, "#555a61"); R(12, 3, 2, 4, "#dcecf2"); R(12, 6, 2, 1, "#e0ad4e"); },
+  // 칠판 메뉴판 벽 (n 여러 칸이 한 판): 양 끝에만 나무 틀, 칸마다 손글씨 줄이 조금씩 다르다
+  "n0": function (R) { board(R, 0); }, "n1": function (R) { board(R, 1); },
+  "n0<": function (R) { board(R, 0); R(0, 2, 2, 10, "#6b4426"); }, "n1<": function (R) { board(R, 1); R(0, 2, 2, 10, "#6b4426"); },
+  "n0>": function (R) { board(R, 0); R(14, 2, 2, 10, "#6b4426"); }, "n1>": function (R) { board(R, 1); R(14, 2, 2, 10, "#6b4426"); },
   "E": function (R) { R(0, 0, 16, 16, "#6e6e69"); R(1, 2, 14, 14, "#c9c6bd"); R(7, 2, 2, 14, "#8d8a82"); R(1, 0, 14, 2, "#4a4a46"); R(12, 0, 2, 2, "#7fe0a0"); },
   // 거울 벽, 스크린 벽(가벽), 악기 수납장
   "M": function (R) { wall(R); R(1, 3, 14, 11, "#9ec3d6"); R(1, 3, 14, 1, "#6f8a99"); R(3, 5, 2, 6, "#e6f2f8"); R(6, 5, 1, 3, "#e6f2f8"); R(1, 13, 14, 1, "#7d98a6"); },
@@ -85,7 +104,7 @@ Object.keys(ON_FLOOR).forEach(function (k) {
   TILE[k + ","] = function (R) { wood(R); ON_FLOOR[k](R); };
   TILE[k + "_"] = function (R) { stage(R); ON_FLOOR[k](R); };
 });
-var SOLID = "#wxbhtckpELMvmPS_ ";   // _ 무대(제단)는 올라가지 않는다. 앞에서 살펴보기만
+var SOLID = "#wxbhtckpELMvmPSn_ ";   // _ 무대(제단)는 올라가지 않는다. 앞에서 살펴보기만
 var tileCache = {};
 // 이웃 칸에 따라 그림을 고른다 (엘리베이터 왼쪽/오른쪽 문, 계단 위/아래)
 function tileKey(m, x, y) {
@@ -93,6 +112,9 @@ function tileKey(m, x, y) {
   if (ch === "E") return tileAt(m, x + 1, y) === "E" ? "E<" : tileAt(m, x - 1, y) === "E" ? "E>" : "E";
   if (ch === "P") return tileAt(m, x + 1, y) === "P" ? "P<" : "P>";
   if (ch === "m") return "m" + (y % 3);
+  if (ch === "n") return "n" + (x % 2) + (tileAt(m, x - 1, y) !== "n" ? "<" : tileAt(m, x + 1, y) !== "n" ? ">" : "");
+  // 카페 카운터: 왼쪽 끝, 진열장, 그라인더, 오른쪽 끝 (가운데 칸들은 왼쪽부터 차례로)
+  if (ch === "k") { var kl = 0; while (tileAt(m, x - kl - 1, y) === "k") kl++; return kl === 0 ? "k<" : tileAt(m, x + 1, y) !== "k" ? "k>" : kl === 1 ? "kc" : "kg"; }
   if (ch === "S") return "S" + (x % 3);
   if (ch === "w" && G.theme === "christmas") return "w*" + (reduce ? 0 : ((performance.now() / 700 | 0) + x + y) % 2);
   if (ON_FLOOR[ch]) {
@@ -116,7 +138,7 @@ var THING = {
   bass: function (R) { R(7, 0, 2, 9, "#d9c08f"); R(6, 0, 4, 2, "#2f5f9f"); R(4, 8, 8, 7, "#2f5f9f"); R(5, 9, 6, 5, "#4f85c5"); R(7, 11, 2, 1, "#ddd"); },
   eguitar: function (R) { R(7, 0, 2, 9, "#d9c08f"); R(6, 0, 4, 2, "#222"); R(4, 8, 8, 7, "#c0392b"); R(5, 9, 6, 5, "#e74c3c"); R(6, 11, 4, 1, "#eee"); },
   aguitar: function (R) { R(7, 0, 2, 8, "#6b4426"); R(6, 0, 4, 2, "#3a2717"); R(3, 7, 10, 8, "#d2a160"); R(4, 8, 8, 6, "#e3b878"); R(7, 10, 2, 2, "#3a2717"); },
-  cafe: function (R) { R(0, 3, 16, 13, "#2f333a"); R(0, 3, 16, 3, "#5b616b"); R(3, 0, 10, 9, "#d7d7d2"); R(4, 1, 8, 2, "#9aa3ad"); R(5, 5, 2, 3, "#333"); R(9, 5, 2, 3, "#333"); R(6, 9, 4, 3, "#f4f1ea"); },
+  cafe: function (R) { counter(R); R(3, 0, 10, 9, "#d7d7d2"); R(4, 1, 8, 2, "#9aa3ad"); R(5, 5, 2, 3, "#333"); R(9, 5, 2, 3, "#333"); R(6, 9, 4, 3, "#f4f1ea"); },
   aircon: function (R) { R(2, 0, 12, 15, "#d9dcdf"); R(3, 1, 10, 13, "#f2f4f5"); R(4, 11, 8, 1, "#9aa3ad"); R(4, 9, 8, 1, "#b9c0c7"); R(11, 2, 1, 1, "#7fe0a0"); },
   // 무대에 켜진 베들레헴 별
   // 빈 별 틀 (starframe0~4): 찾은 조각 수만큼 아래 네 끝이 빛난다. 맨 위는 새 친구의 자리라 비어 있다
