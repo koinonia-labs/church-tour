@@ -107,8 +107,9 @@ button { font: inherit; color: inherit; cursor: pointer;
 .ico { image-rendering: pixelated; image-rendering: crisp-edges; flex: none; }
 #toast .ico { display: block; margin: 0 auto 8px; }
 
-#emotes { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 8px; flex-wrap: wrap; max-width: calc(100% - 16px); }
-#emotes button { font-size: 14px; padding: 8px 12px; }
+#emotes { position: absolute; left: 8px; right: 8px; bottom: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 360px; margin: 0 auto; }
+#emotes[hidden] { display: none; }
+#emotes button { font-size: 14px; padding: 8px 4px; }
 /* 대화나 고르기 창이 떠 있을 땐 인사 버튼을 숨긴다 (겹치지 않게) */
 #dialog:not([hidden]) ~ #emotes, #menu:not([hidden]) ~ #emotes { visibility: hidden; }
 #chat { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; gap: 8px; background: var(--panel); border: 1px solid var(--brass); border-radius: 12px; padding: 8px; }

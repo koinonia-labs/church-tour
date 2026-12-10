@@ -57,6 +57,7 @@ function updateCount() {
   a.textContent = (base ? base.name : maps[P.map].name) + (net.inZone && n ? " · 함께 " + n + "명" : "");
 }
 (MULTI.emotes || []).forEach(function (text, i) {
+  if (!text) return;   // "" 는 뺀 인사 (번호는 그대로 둔다)
   var b = document.createElement("button"); b.type = "button"; b.className = "pill"; b.textContent = text;
   b.addEventListener("click", function () {
     if (myEmo && performance.now() < myEmo.until - 1500) return;   // 너무 자주 못 보내게
