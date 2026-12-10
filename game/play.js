@@ -47,7 +47,7 @@ function callAt() {
   var hit = null;
   maps[P.map].objs.forEach(function (o) {
     if (hit || o.type !== "person" || !o.acts || !visible(o)) return;
-    var a = o.acts.filter(function (a) { return evAll(a.after) && !(a.emit && st.ev[a.emit]); })[0];
+    var a = o.acts.filter(actReady)[0];
     if (a && a.call && inBox(merged({ map: P.map }, a.call), P.map, P.x, P.y)) hit = { o: o, a: a };
   });
   return hit;
@@ -241,13 +241,15 @@ function nameOf(o) {
   if (n) o.name = n.name;
   return o.name || "";
 }
+// 할 일이 열렸나: after 일이 다 있었고, 아직 안 했고(emit), lack 물건이 없을 때만 (lack: 앞 장을 안 한 사람에게 그 장의 물건을 주는 할 일)
+function actReady(a) { return evAll(a.after) && !(a.emit && st.ev[a.emit]) && !(a.lack && has(a.lack)); }
 function useObject(o) {
   if (o.type === "person") {
     o.dir = BACK[P.dir]; nameOf(o);
     var en = o.battle && encById(o.battle);
     if (en && !st.ev["friend:" + en.id]) return talk(o.name || "", en.again || ["또 놀아 줄 거예요?"], function () { startBattle(en, false); });
     // 할 일(acts): after 일이 다 있었고 아직 안 한 것 중 첫 번째를 한다
-    var act = (o.acts || []).filter(function (a) { return evAll(a.after) && !(a.emit && st.ev[a.emit]); })[0];
+    var act = (o.acts || []).filter(actReady)[0];
     if (act) return runAct(o, act);
     var done = st.q >= QUESTS.length, gv = o.give;
     if (gv && !st.given[o.id] && has(gv.need)) {
@@ -286,7 +288,7 @@ function runAct(o, a) {
     talk(nameOf(o), a.done || [], function () {
       walkers.forEach(function (w) { w.hold = false; });
       goHome(o);
-      if (a.chain) { var nx = (o.acts || []).filter(function (b) { return evAll(b.after) && !(b.emit && st.ev[b.emit]); })[0]; if (nx) return runAct(o, nx); }   // chain: 다음 할 일로 바로 이어짐
+      if (a.chain) { var nx = (o.acts || []).filter(actReady)[0]; if (nx) return runAct(o, nx); }   // chain: 다음 할 일로 바로 이어짐
       if (o.invite && st.q >= QUESTS.length) showInvite();
     });
   }
@@ -375,7 +377,7 @@ function cafeMenu() {
   var C = T.cafe || {}, menu = C.menu && C.menu.length ? C.menu : ["음료"];
   openMenu("어떤 음료로 할까요?", menu.map(function (d) {
     return { label: d, pick: function () {
-      talk("바리스타", [d + " 로 할게요! 교환권을 드릴게요.", "축제 날 카페에서 이 교환권을 보여 주세요."], function () {
+      talk("바리스타", [d + " 로 할게요! 교환권을 드릴게요.", "교회에 오시면 카페에서 이 교환권을 보여 주세요."], function () {
         if (!has("coupon")) return;
         dropItem("coupon");
         st.ticket = { drink: String(d).slice(0, 20), at: Date.now() };

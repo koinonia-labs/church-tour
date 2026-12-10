@@ -137,7 +137,7 @@ function chapterGets(ch) {
   (ch.finds || []).forEach(function (f) { out[f.item] = true; });
   (ch.people || []).forEach(function (p) {
     if (p.give && p.give.get) out[p.give.get] = true;
-    (p.acts || []).forEach(function (a) { if (a.get) out[a.get] = true; });
+    (p.acts || []).forEach(function (a) { if (a.get && !a.lack) out[a.get] = true; });   // lack 할 일로 받는 것은 앞 장 물건이라 비우지 않는다
   });
   (ch.spots || []).forEach(function (sp) { if (sp.get) out[sp.get] = true; });   // 예: 2장 의자 → 바울의 작은 조명
   (ch.encounters || []).forEach(function (e) { if (e.reward) out[e.reward] = true; });
