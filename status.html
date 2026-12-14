@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>함께하기 지금 인원</title>
+<!-- 도트 게임 "함께하기" 구역마다 지금 몇 명이 있는지 10초마다 보여 주는 관리용 화면.
+     config.js 의 game.multi (server, zone, zones) 를 읽는다. 서버는 숫자 하나만 주고, 지나간 기록은 남지 않는다 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #101a24;
+  --paper: #f6f0e4;
+  --brass: #e0ad4e;
+  --text-2: rgb(246 240 228 / .7);
+  --text-3: rgb(246 240 228 / .45);
+  --line: rgb(224 173 78 / .24);
+  --tint-1: rgb(224 173 78 / .06);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-display: "Gowun Batang", "Nanum Myeongjo", serif;
+  --font-body: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--ink); color: var(--paper); font: 16px/1.55 var(--font-body); word-break: keep-all; }
+main { max-width: 480px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font: 700 24px/1.3 var(--font-display); margin: 0 0 8px; text-wrap: balance; }
+p { margin: 0; color: var(--text-2); font-size: 14px; text-wrap: pretty; }
+ul { list-style: none; margin: 24px 0 16px; padding: 0; display: grid; gap: 8px; }
+li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--tint-1); }
+li.total { border-color: var(--brass); }
+.name { font-size: 16px; }
+.n { font: 700 32px/1 var(--font-display); color: var(--brass); font-variant-numeric: tabular-nums; transition: opacity 300ms var(--ease); }
+.n small { font: 14px var(--font-body); color: var(--text-2); margin-left: 4px; }
+.stale .n { opacity: .45; }
+#when { color: var(--text-3); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>함께하기 지금 인원</h1>
+  <p>게임에서 함께하기 구역에 들어와 있는 사람 수예요. 10초마다 새로 세고, 지나간 숫자는 남지 않아요.</p>
+  <ul id="list"></ul>
+  <p id="when" aria-live="polite">불러오는 중…</p>
+</main>
+<script src="config.js"></script>
+<script>
+(function () {
+  var multi = (((window.TOUR || {}).game || {}).multi) || {};
+  var zones = (multi.zone ? [multi.zone] : []).concat(multi.zones || []);
+  var list = document.getElementById("list"), when = document.getElementById("when");
+  if (!multi.server || !zones.length) { when.textContent = "config.js 에 함께하기 서버(game.multi.server)와 구역이 없어요."; return; }
+  var base = multi.server.replace(/^ws/, "http").replace(/\/$/, "");
+  function row(name, cls) {
+    var li = document.createElement("li"); if (cls) li.className = cls;
+    li.innerHTML = '<span class="name"></span><span class="n">–<small>명</small></span>';
+    li.firstChild.textContent = name; list.appendChild(li);
+    return li.lastChild.firstChild;
+  }
+  var cells = zones.map(function (z) { return row(z.name || z.room || multi.room); });
+  var total = zones.length > 1 ? row("모두", "total") : null;
+  function count(z) {
+    return fetch(base + "/count/" + encodeURIComponent(z.room || multi.room || "main"), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return j.n | 0; });
+  }
+  function tick() {
+    if (document.hidden) return;
+    Promise.all(zones.map(count)).then(function (ns) {
+      ns.forEach(function (n, i) { cells[i].nodeValue = n; });
+      if (total) total.nodeValue = ns.reduce(function (a, b) { return a + b; }, 0);
+      list.className = "";
+      when.textContent = new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", second: "2-digit" }) + " 기준";
+    }).catch(function () {
+      list.className = "stale";
+      when.textContent = "서버에 닿지 않아요. 잠시 뒤 다시 세요.";
+    });
+  }
+  tick();
+  setInterval(tick, 10000);
+  document.addEventListener("visibilitychange", tick);
+})();
+</script>
+</body>
+</html>

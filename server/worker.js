@@ -6,6 +6,7 @@
  * 하지 않는 일: 이름, 로그인, 저장, 대화 기록. 한마디는 그 순간 접속한 사람에게만 전하고 버린다.
  *
  * 주소: wss://<워커 주소>/room/<방 이름>
+ *       https://<워커 주소>/count/<방 이름>  지금 그 방 인원 수만 {"n":3} 으로 (status.html 이 씀. IP, 위치는 내보내지 않음)
  * 게임(game.html)은 config.js 의 game.multi.server 에 이 워커 주소를 적으면 연결한다.
  */
 import { DurableObject } from "cloudflare:workers";
@@ -32,13 +33,22 @@ const STYLES = ["short", "bob", "long", "tail"];
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const m = url.pathname.match(/^\/room\/([A-Za-z0-9_-]{1,32})$/);
-    if (!m) return new Response("church-tour room server", { status: 200 });
-    if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
     // 허용한 사이트에서만 접속 (wrangler.toml 의 ALLOWED_ORIGINS, 쉼표로 여러 개)
     const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
     const origin = request.headers.get("Origin") || "";
-    if (allowed.length && !allowed.includes(origin)) return new Response("Forbidden", { status: 403 });
+    const okOrigin = !allowed.length || allowed.includes(origin);
+    // 지금 인원 수만 (status.html). 숫자 하나라 누가 봐도 괜찮지만, 다른 사이트의 페이지가 읽지는 못하게 허용한 곳에만 CORS 를 연다
+    const c = url.pathname.match(/^\/count\/([A-Za-z0-9_-]{1,32})$/);
+    if (c && request.method === "GET") {
+      const res = await env.ROOM.get(env.ROOM.idFromName(c[1])).fetch("https://room/count");
+      const h = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+      if (origin && okOrigin) h["Access-Control-Allow-Origin"] = origin;
+      return new Response(await res.text(), { headers: h });
+    }
+    const m = url.pathname.match(/^\/room\/([A-Za-z0-9_-]{1,32})$/);
+    if (!m) return new Response("church-tour room server", { status: 200 });
+    if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
+    if (!okOrigin) return new Response("Forbidden", { status: 403 });
     const stub = env.ROOM.get(env.ROOM.idFromName(m[1]));
     return stub.fetch(request);
   },
@@ -46,6 +56,8 @@ export default {
 
 export class Room extends DurableObject {
   async fetch(request) {
+    // 인원 수: 위치를 한 번이라도 보낸(게임 화면에 보이는) 사람만 센다
+    if (new URL(request.url).pathname === "/count") return Response.json({ n: this.people().filter((p) => p.ready).length });
     if (this.ctx.getWebSockets().length >= MAX_PEOPLE) return new Response("Room full", { status: 503 });
     // IP 는 이 방 안에서 수를 세는 데만 쓰고 다른 사람에게 보내거나 저장하지 않는다
     const ip = request.headers.get("CF-Connecting-IP") || "";
