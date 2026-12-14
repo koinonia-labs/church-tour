@@ -199,6 +199,13 @@ bgm: {
 (미리보기는 `config.js` 를 읽지 못해서, 이 부분만은 `index.html` 을 직접 고쳐야 합니다.)
 `og:image` 는 배포한 뒤 `https://` 로 시작하는 전체 주소로 적어주세요.
 
+## 방문 수 (선택)
+
+Cloudflare Web Analytics 로 하루 방문 수, 들어온 곳(인스타그램, 카카오톡 등), 기기를 봅니다. 쿠키를 쓰지 않고 개인정보를 모으지 않습니다.
+1. Cloudflare 대시보드 → Web Analytics → 사이트 추가에 배포한 주소(예: `koinonia-labs.github.io`)를 적습니다.
+2. 나오는 코드 안의 `token` 값만 `config.js` 의 `analytics: { cloudflare: "..." }` 에 적습니다. 비우면 세지 않습니다.
+3. 숫자는 Cloudflare 대시보드에서 봅니다. 게임 안에 띄운 투어 화면은 게임 방문과 겹치므로 세지 않습니다 (`analytics.js`).
+
 ## 라이선스
 
 코드(`index.html`, `config.js` 형식, 문서)는 MIT 입니다. 어느 교회든 자유롭게 가져다 쓰세요.

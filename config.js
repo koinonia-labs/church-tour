@@ -471,4 +471,7 @@ window.TOUR = {
       },
     },
   },
+  // 방문 수 (Cloudflare Web Analytics, 쿠키 없음). Cloudflare 대시보드 → Web Analytics → 사이트 추가에서 나오는 token 을 적습니다.
+  // 비우면 세지 않습니다. 숫자는 Cloudflare 대시보드에서 봅니다.
+  analytics: { cloudflare: "" },
 };
