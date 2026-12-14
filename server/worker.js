@@ -231,7 +231,9 @@ async function visits(env) {
   });
   const j = await r.json();
   if (j.errors && j.errors.length) throw new Error(j.errors.map((e) => e.message).join("; "));
-  const acc = (((j.data || {}).viewer || {}).accounts || [])[0] || {};
+  // 토큰은 맞지만 이 계정의 분석을 볼 권한이 없으면 accounts 가 비어 온다. 0 으로 보이지 않게 따로 알린다
+  const acc = (((j.data || {}).viewer || {}).accounts || [])[0];
+  if (!acc) return { error: "access" };
   const days = {};
   for (let i = 0; i < VISIT_DAYS; i++) {
     const d = new Date(today.getTime() - i * 86400000).toISOString().slice(0, 10);

@@ -111,7 +111,9 @@ button.quiet { background: none; color: var(--text-3); font-size: 12px; min-heig
     var box = $("visits");
     if (!v || v.error) {
       box.innerHTML = '<p class="note"></p>';
-      box.firstChild.textContent = v && v.error === "off" ? "방문 수는 아직 연결하지 않았어요." : "방문 수를 받지 못했어요. 5분 뒤 다시 받아요.";
+      box.firstChild.textContent = v && v.error === "off" ? "방문 수는 아직 연결하지 않았어요."
+        : v && v.error === "access" ? "방문 수를 볼 권한이 없어요. 서버의 API 토큰에 Account Analytics: Read 권한과 이 계정이 들어 있는지 확인해 주세요."
+        : "방문 수를 받지 못했어요. 5분 뒤 다시 받아요.";
       return;
     }
     var today = v.days[0] && v.days[0].date;
