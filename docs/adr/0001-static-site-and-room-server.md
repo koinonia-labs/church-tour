@@ -9,7 +9,7 @@
 - 사이트(`index.html`, `game.html`, `game/`, `chapters/`, `config.js`, `photos/`)는 정적 파일만 쓴다. 빌드 도구, 프레임워크, npm 의존성, DB 없음.
 - 예외는 `server/` 의 Cloudflare Worker 하나. 4층 본당(`game.multi.zone`) 안에 있을 때만 연결하고, 위치·인사·40자 한마디만 전달한다. **아무것도 저장하지 않는다.**
 - 서버가 없거나 끊겨도 게임은 혼자 하는 모드로 동작한다.
-- 2026-12-15 더함: 방마다 지금 인원 수만 알려 주는 `/count/<방>` (관리용 `status.html` 이 10초마다 읽음). 숫자 하나뿐이고 IP·위치는 내보내지 않으며, 지나간 인원을 저장하지 않는다. 방문 수(Cloudflare Web Analytics)는 아직 필요하지 않아 토큰을 비워 둠 (`config.js` 의 `analytics`).
+- 2026-12-15 더함: 관리용 `status.html` 과 서버의 `/status`. 비밀번호(서버 비밀값 `STATUS_PASSWORD`, 저장소에 적지 않음)가 맞을 때만 방마다 지금 인원 수와 최근 7일 방문 수를 준다. 인원은 숫자만, IP·위치는 내보내지 않고 지나간 인원은 저장하지 않는다. 방문 수는 Cloudflare Web Analytics 가 쌓은 것을 읽기 전용 토큰(`CF_ANALYTICS_TOKEN`)으로 그때 읽어 올 뿐 서버는 저장하지 않는다. 틀린 비밀번호 횟수는 메모리에만 둔다 (같은 IP 10분에 5번).
 
 ## 운영 정보
 - 주소: `wss://church-tour-room.yeim.workers.dev` (Cloudflare Workers 무료 요금제, Durable Object 방 하나)

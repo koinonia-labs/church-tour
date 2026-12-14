@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>함께하기 지금 인원</title>
-<!-- 도트 게임 "함께하기" 구역마다 지금 몇 명이 있는지 10초마다 보여 주는 관리용 화면.
-     config.js 의 game.multi (server, zone, zones) 를 읽는다. 서버는 숫자 하나만 주고, 지나간 기록은 남지 않는다 -->
+<title>지금 인원과 방문 수</title>
+<!-- 관리용 화면. 함께하기 구역마다 지금 몇 명이 있는지(10초마다)와 최근 방문 수(5분마다)를 보여 준다.
+     config.js 의 game.multi (server, zone, zones) 를 읽는다. 비밀번호는 서버(STATUS_PASSWORD)가 확인하고, 이 파일에는 적지 않는다 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -14,72 +14,183 @@
   --ink: #101a24;
   --paper: #f6f0e4;
   --brass: #e0ad4e;
+  --brass-ink: #2a1c05;
   --text-2: rgb(246 240 228 / .7);
   --text-3: rgb(246 240 228 / .45);
   --line: rgb(224 173 78 / .24);
   --tint-1: rgb(224 173 78 / .06);
+  --tint-2: rgb(224 173 78 / .12);
+  --glow: 0 0 12px rgb(224 173 78 / .4);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --font-display: "Gowun Batang", "Nanum Myeongjo", serif;
   --font-body: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; background: var(--ink); color: var(--paper); font: 16px/1.55 var(--font-body); word-break: keep-all; }
 main { max-width: 480px; margin: 0 auto; padding: 32px 16px 48px; }
 h1 { font: 700 24px/1.3 var(--font-display); margin: 0 0 8px; text-wrap: balance; }
+h2 { font: 700 20px/1.3 var(--font-display); margin: 40px 0 8px; }
 p { margin: 0; color: var(--text-2); font-size: 14px; text-wrap: pretty; }
-ul { list-style: none; margin: 24px 0 16px; padding: 0; display: grid; gap: 8px; }
+ul { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 8px; }
 li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--tint-1); }
 li.total { border-color: var(--brass); }
-.name { font-size: 16px; }
 .n { font: 700 32px/1 var(--font-display); color: var(--brass); font-variant-numeric: tabular-nums; transition: opacity 300ms var(--ease); }
 .n small { font: 14px var(--font-body); color: var(--text-2); margin-left: 4px; }
 .stale .n { opacity: .45; }
-#when { color: var(--text-3); font-size: 12px; }
+.note { color: var(--text-3); font-size: 12px; }
+table { width: 100%; border-collapse: collapse; margin: 16px 0 8px; font-variant-numeric: tabular-nums; font-size: 14px; }
+th, td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+th { color: var(--text-2); font-weight: normal; }
+th:first-child, td:first-child { text-align: left; }
+tr.today td { color: var(--brass); }
+td.big { font: 700 16px var(--font-display); }
+form { display: grid; gap: 12px; margin-top: 24px; }
+input { font: 20px var(--font-body); letter-spacing: 4px; text-align: center; min-height: 48px; padding: 8px 16px; color: var(--paper); background: var(--tint-1); border: 1px solid var(--line); border-radius: 12px; transition: border-color 300ms var(--ease); }
+input:focus-visible { outline: none; border-color: var(--brass); box-shadow: var(--glow); }
+button { font: 16px var(--font-body); min-height: 48px; padding: 8px 16px; border: 0; border-radius: 12px; background: var(--brass); color: var(--brass-ink); cursor: pointer; transition: transform 300ms var(--ease), box-shadow 300ms var(--ease); }
+button:hover { box-shadow: var(--glow); }
+button:active { transform: scale(.97); }
+button:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+button.quiet { background: none; color: var(--text-3); font-size: 12px; min-height: 48px; padding: 0; margin-top: 32px; }
+#err { color: var(--brass); min-height: 1.5em; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>함께하기 지금 인원</h1>
-  <p>게임에서 함께하기 구역에 들어와 있는 사람 수예요. 10초마다 새로 세고, 지나간 숫자는 남지 않아요.</p>
-  <ul id="list"></ul>
-  <p id="when" aria-live="polite">불러오는 중…</p>
+  <section id="lock">
+    <h1>지금 인원과 방문 수</h1>
+    <p>관리용 화면이에요. 비밀번호를 넣어 주세요.</p>
+    <form id="form">
+      <input id="pw" type="password" inputmode="numeric" autocomplete="current-password" aria-label="비밀번호" required>
+      <button type="submit">열기</button>
+      <p id="err" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section id="view" hidden>
+    <h1>함께하기 지금 인원</h1>
+    <p>게임에서 함께하기 구역에 들어와 있는 사람 수예요. 10초마다 새로 세요.</p>
+    <ul id="list"></ul>
+    <p class="note" id="when" aria-live="polite">불러오는 중…</p>
+
+    <h2>방문 수</h2>
+    <p>투어와 게임 페이지가 열린 수예요 (한국 시간, 최근 7일). 5분마다 새로 받아요.</p>
+    <div id="visits"><p class="note">불러오는 중…</p></div>
+    <button class="quiet" id="out" type="button">이 기기에서 비밀번호 지우기</button>
+  </section>
 </main>
 <script src="config.js"></script>
 <script>
 (function () {
   var multi = (((window.TOUR || {}).game || {}).multi) || {};
   var zones = (multi.zone ? [multi.zone] : []).concat(multi.zones || []);
-  var list = document.getElementById("list"), when = document.getElementById("when");
-  if (!multi.server || !zones.length) { when.textContent = "config.js 에 함께하기 서버(game.multi.server)와 구역이 없어요."; return; }
-  var base = multi.server.replace(/^ws/, "http").replace(/\/$/, "");
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = "tour.status.pw";
+  if (!multi.server) { $("err").textContent = "config.js 에 함께하기 서버(game.multi.server)가 없어요."; return; }
+  var api = multi.server.replace(/^ws/, "http").replace(/\/$/, "") + "/status";
+  var rooms = zones.map(function (z) { return z.room || multi.room || "main"; });
+  var pw = "", cells = [], total = null, lastVisits = 0, timer = null;
+
+  // text/plain 으로 보내 브라우저가 미리 묻는 요청(preflight) 없이 바로 보낸다
+  function ask(withVisits) {
+    return fetch(api, { method: "POST", body: JSON.stringify({ pw: pw, rooms: rooms, visits: withVisits }), cache: "no-store" })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); });
+  }
+
   function row(name, cls) {
     var li = document.createElement("li"); if (cls) li.className = cls;
-    li.innerHTML = '<span class="name"></span><span class="n">–<small>명</small></span>';
-    li.firstChild.textContent = name; list.appendChild(li);
+    li.innerHTML = '<span></span><span class="n">–<small>명</small></span>';
+    li.firstChild.textContent = name; $("list").appendChild(li);
     return li.lastChild.firstChild;
   }
-  var cells = zones.map(function (z) { return row(z.name || z.room || multi.room); });
-  var total = zones.length > 1 ? row("모두", "total") : null;
-  function count(z) {
-    return fetch(base + "/count/" + encodeURIComponent(z.room || multi.room || "main"), { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return j.n | 0; });
+
+  function showVisits(v) {
+    var box = $("visits");
+    if (!v || v.error) {
+      box.innerHTML = '<p class="note"></p>';
+      box.firstChild.textContent = v && v.error === "off" ? "방문 수는 아직 연결하지 않았어요." : "방문 수를 받지 못했어요. 5분 뒤 다시 받아요.";
+      return;
+    }
+    var today = v.days[0] && v.days[0].date;
+    var html = '<table><thead><tr><th>날짜</th><th>투어</th><th>게임</th><th>방문</th></tr></thead><tbody>';
+    v.days.forEach(function (d) {
+      var md = d.date.slice(5).replace("-", ".");
+      html += '<tr' + (d.date === today ? ' class="today"' : '') + '><td>' + (d.date === today ? "오늘" : md) + '</td><td>' + d.tour + '</td><td>' + d.game + '</td><td class="big">' + d.visits + '</td></tr>';
+    });
+    html += '</tbody></table><p class="note">방문은 한 사람이 여러 페이지를 열어도 한 번으로 세요. 투어·게임은 페이지가 열린 수예요.</p>';
+    if (v.refs && v.refs.length) {
+      html += '<h2>어디서 들어왔나</h2><ul>';
+      v.refs.slice(0, 6).forEach(function (r) {
+        html += '<li><span>' + esc(refName(r.host)) + '</span><span class="n">' + r.visits + '<small>번</small></span></li>';
+      });
+      html += '</ul>';
+    }
+    box.innerHTML = html;
   }
+  function refName(h) {
+    if (!h) return "바로 열기 (주소, 카톡 앱 안 등)";
+    if (/kakao/.test(h)) return "카카오톡 (" + h + ")";
+    if (/instagram/.test(h)) return "인스타그램 (" + h + ")";
+    if (/github\.io$/.test(h)) return "사이트 안에서 이동";
+    return h;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
   function tick() {
     if (document.hidden) return;
-    Promise.all(zones.map(count)).then(function (ns) {
-      ns.forEach(function (n, i) { cells[i].nodeValue = n; });
-      if (total) total.nodeValue = ns.reduce(function (a, b) { return a + b; }, 0);
-      list.className = "";
-      when.textContent = new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", second: "2-digit" }) + " 기준";
+    var wantVisits = Date.now() - lastVisits > 5 * 60 * 1000;
+    ask(wantVisits).then(function (j) {
+      if (j.status === 401 || j.status === 429) return lock(j.status === 429 ? "여러 번 틀려서 잠시 막혔어요. 10분 뒤에 다시 넣어 주세요." : "비밀번호가 바뀌었어요. 다시 넣어 주세요.");
+      if (!j.rooms) throw 0;
+      rooms.forEach(function (r, i) { cells[i].nodeValue = j.rooms[r] | 0; });
+      if (total) total.nodeValue = rooms.reduce(function (a, r) { return a + (j.rooms[r] | 0); }, 0);
+      $("list").className = "";
+      $("when").textContent = new Date().toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit", second: "2-digit" }) + " 기준";
+      if (wantVisits) { lastVisits = Date.now(); showVisits(j.visits); }
     }).catch(function () {
-      list.className = "stale";
-      when.textContent = "서버에 닿지 않아요. 잠시 뒤 다시 세요.";
+      $("list").className = "stale";
+      $("when").textContent = "서버에 닿지 않아요. 잠시 뒤 다시 세요.";
     });
   }
-  tick();
-  setInterval(tick, 10000);
-  document.addEventListener("visibilitychange", tick);
+
+  function open() {
+    $("lock").hidden = true; $("view").hidden = false;
+    if (!cells.length) {
+      cells = zones.map(function (z) { return row(z.name || z.room || multi.room); });
+      total = zones.length > 1 ? row("모두", "total") : null;
+    }
+    lastVisits = 0; tick();
+    if (!timer) timer = setInterval(tick, 10000);
+  }
+  function lock(msg) {
+    clearInterval(timer); timer = null;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    $("view").hidden = true; $("lock").hidden = false;
+    $("err").textContent = msg || ""; $("pw").value = ""; $("pw").focus();
+  }
+
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    pw = $("pw").value.trim(); if (!pw) return;
+    $("err").textContent = "확인하는 중…";
+    ask(false).then(function (j) {
+      if (j.status === 401) return lock("비밀번호가 맞지 않아요.");
+      if (j.status === 429) return lock("여러 번 틀려서 잠시 막혔어요. 10분 뒤에 다시 넣어 주세요.");
+      if (j.status === 403) return lock("서버에 비밀번호가 아직 정해지지 않았어요.");
+      if (!j.rooms) return lock("서버에 닿지 않아요. 잠시 뒤 다시 넣어 주세요.");
+      try { localStorage.setItem(KEY, pw); } catch (x) {}
+      $("err").textContent = ""; open();
+    }).catch(function () { $("err").textContent = "서버에 닿지 않아요. 잠시 뒤 다시 넣어 주세요."; });
+  });
+  $("out").addEventListener("click", function () { lock(""); });
+  document.addEventListener("visibilitychange", function () { if (timer) tick(); });
+
+  // 이 기기에서 한 번 맞혔으면 다시 묻지 않는다
+  try { pw = localStorage.getItem(KEY) || ""; } catch (e) {}
+  if (pw) open(); else $("pw").focus();
 })();
 </script>
 </body>

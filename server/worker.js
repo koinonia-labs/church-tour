@@ -6,7 +6,8 @@
  * 하지 않는 일: 이름, 로그인, 저장, 대화 기록. 한마디는 그 순간 접속한 사람에게만 전하고 버린다.
  *
  * 주소: wss://<워커 주소>/room/<방 이름>
- *       https://<워커 주소>/count/<방 이름>  지금 그 방 인원 수만 {"n":3} 으로 (status.html 이 씀. IP, 위치는 내보내지 않음)
+ *       https://<워커 주소>/status  관리용 status.html 이 비밀번호와 함께 물으면 방마다 지금 인원 수, 최근 방문 수를 준다
+ *       (인원은 숫자만, IP·위치는 내보내지 않음. 방문 수는 Cloudflare Web Analytics 에서 그때 읽어 오고 저장하지 않음)
  * 게임(game.html)은 config.js 의 game.multi.server 에 이 워커 주소를 적으면 연결한다.
  */
 import { DurableObject } from "cloudflare:workers";
@@ -26,6 +27,9 @@ const MAX_CHAT = 40;            // 한마디 최대 글자 수
 const MIN_PLANE_MS = 3000;      // 종이비행기 기록은 3초에 한 번
 const MAX_PLANE = 20;           // 게임에서 나올 수 있는 가장 먼 거리(m)
 // 거친 말은 가린다 (badwords.js 목록. 완벽하지 않음, 필요하면 그 파일에 더 적기)
+// status.html 비밀번호: 같은 IP 에서 10분에 5번 틀리면 그 10분 동안은 맞아도 막는다 (4자리 숫자 하나씩 넣어 보기 막기)
+const MAX_FAILS = 5, FAIL_WINDOW_MS = 10 * 60 * 1000;
+const VISIT_DAYS = 7;           // status.html 에 보여 줄 방문 수 기간 (날짜는 한국 시간)
 const DIRS = ["up", "down", "left", "right"];
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 const STYLES = ["short", "bob", "long", "tail"];
@@ -37,14 +41,8 @@ export default {
     const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
     const origin = request.headers.get("Origin") || "";
     const okOrigin = !allowed.length || allowed.includes(origin);
-    // 지금 인원 수만 (status.html). 숫자 하나라 누가 봐도 괜찮지만, 다른 사이트의 페이지가 읽지는 못하게 허용한 곳에만 CORS 를 연다
-    const c = url.pathname.match(/^\/count\/([A-Za-z0-9_-]{1,32})$/);
-    if (c && request.method === "GET") {
-      const res = await env.ROOM.get(env.ROOM.idFromName(c[1])).fetch("https://room/count");
-      const h = { "Content-Type": "application/json", "Cache-Control": "no-store" };
-      if (origin && okOrigin) h["Access-Control-Allow-Origin"] = origin;
-      return new Response(await res.text(), { headers: h });
-    }
+    // 관리용 status.html: 비밀번호(STATUS_PASSWORD)가 맞을 때만 방마다 지금 인원과 방문 수를 준다
+    if (url.pathname === "/status" && request.method === "POST") return status(request, env, origin && okOrigin ? origin : "");
     const m = url.pathname.match(/^\/room\/([A-Za-z0-9_-]{1,32})$/);
     if (!m) return new Response("church-tour room server", { status: 200 });
     if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket only", { status: 426 });
@@ -56,8 +54,20 @@ export default {
 
 export class Room extends DurableObject {
   async fetch(request) {
+    const path = new URL(request.url).pathname;
     // 인원 수: 위치를 한 번이라도 보낸(게임 화면에 보이는) 사람만 센다
-    if (new URL(request.url).pathname === "/count") return Response.json({ n: this.people().filter((p) => p.ready).length });
+    if (path === "/count") return Response.json({ n: this.people().filter((p) => p.ready).length });
+    // 비밀번호 문지기 (방 이름 "gate:status" 하나만 이 일을 함). 틀린 횟수는 메모리에만 두고 저장하지 않는다
+    if (path === "/gate") {
+      const { ip, ok } = await request.json();
+      const now = Date.now(), f = (this.fails ||= new Map());
+      for (const [k, v] of f) if (now - v.at > FAIL_WINDOW_MS) f.delete(k);
+      const mine = f.get(ip) || { n: 0, at: now };
+      if (mine.n >= MAX_FAILS) return Response.json({ pass: false, blocked: true });
+      if (ok) return Response.json({ pass: true });
+      f.set(ip, { n: mine.n + 1, at: mine.at });
+      return Response.json({ pass: false });
+    }
     if (this.ctx.getWebSockets().length >= MAX_PEOPLE) return new Response("Room full", { status: 503 });
     // IP 는 이 방 안에서 수를 세는 데만 쓰고 다른 사람에게 보내거나 저장하지 않는다
     const ip = request.headers.get("CF-Connecting-IP") || "";
@@ -171,4 +181,70 @@ function cleanChat(raw) {
 
 function publicOf(p) {
   return { id: p.id, x: p.x, y: p.y, dir: p.dir, look: p.look };
+}
+
+// ---------- 관리용 status.html ----------
+async function status(request, env, cors) {
+  const h = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+  if (cors) h["Access-Control-Allow-Origin"] = cors;
+  const out = (body, code = 200) => new Response(JSON.stringify(body), { status: code, headers: h });
+  let q;
+  try { q = JSON.parse(await request.text()); } catch (e) { return out({ error: "bad" }, 400); }
+  if (!env.STATUS_PASSWORD) return out({ error: "off" }, 403);
+  const ok = await same(String(q.pw || ""), String(env.STATUS_PASSWORD));
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  const gate = await (await env.ROOM.get(env.ROOM.idFromName("gate:status")).fetch("https://room/gate", { method: "POST", body: JSON.stringify({ ip, ok }) })).json();
+  if (gate.blocked) return out({ error: "wait" }, 429);
+  if (!gate.pass) return out({ error: "pw" }, 401);
+  const res = {};
+  const rooms = (Array.isArray(q.rooms) ? q.rooms : []).filter((r) => /^[A-Za-z0-9_-]{1,32}$/.test(r)).slice(0, 8);
+  if (rooms.length) {
+    res.rooms = {};
+    await Promise.all(rooms.map(async (r) => { res.rooms[r] = (await (await env.ROOM.get(env.ROOM.idFromName(r)).fetch("https://room/count")).json()).n; }));
+  }
+  if (q.visits) res.visits = await visits(env).catch((e) => ({ error: String(e.message || e).slice(0, 200) }));
+  return out(res);
+}
+
+// 비밀번호 비교 (글자마다 걸리는 시간이 같게)
+async function same(a, b) {
+  const enc = new TextEncoder();
+  const [x, y] = await Promise.all([a, b].map((s) => crypto.subtle.digest("SHA-256", enc.encode(s))));
+  return crypto.subtle.timingSafeEqual(x, y);
+}
+
+// 최근 방문 수를 Cloudflare Web Analytics(GraphQL)에서 읽어 온다. 읽기 전용 토큰(CF_ANALYTICS_TOKEN), 계정 번호(CF_ACCOUNT_ID)
+// 한국 시간 날짜별로 투어/게임 페이지 열림 수와 방문 수, 그리고 어디서 들어왔는지(refererHost) 많은 순
+async function visits(env) {
+  if (!env.CF_ANALYTICS_TOKEN || !env.CF_ACCOUNT_ID) return { error: "off" };
+  const KST = 9 * 3600 * 1000, now = Date.now();
+  const today = new Date(now + KST); today.setUTCHours(0, 0, 0, 0);
+  const since = new Date(today.getTime() - (VISIT_DAYS - 1) * 86400000 - KST).toISOString();
+  const query = `query($acc: String!, $since: Time!) { viewer { accounts(filter: { accountTag: $acc }) {
+    byHour: rumPageloadEventsAdaptiveGroups(limit: 5000, filter: { datetime_geq: $since }) { count sum { visits } dimensions { datetimeHour requestPath } }
+    byRef: rumPageloadEventsAdaptiveGroups(limit: 20, filter: { datetime_geq: $since }, orderBy: [sum_visits_DESC]) { sum { visits } dimensions { refererHost } }
+  } } }`;
+  const r = await fetch("https://api.cloudflare.com/client/v4/graphql", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + env.CF_ANALYTICS_TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables: { acc: env.CF_ACCOUNT_ID, since } }),
+  });
+  const j = await r.json();
+  if (j.errors && j.errors.length) throw new Error(j.errors.map((e) => e.message).join("; "));
+  const acc = (((j.data || {}).viewer || {}).accounts || [])[0] || {};
+  const days = {};
+  for (let i = 0; i < VISIT_DAYS; i++) {
+    const d = new Date(today.getTime() - i * 86400000).toISOString().slice(0, 10);
+    days[d] = { date: d, tour: 0, game: 0, visits: 0 };
+  }
+  for (const g of acc.byHour || []) {
+    const d = new Date(new Date(g.dimensions.datetimeHour).getTime() + KST).toISOString().slice(0, 10);
+    if (!days[d]) continue;
+    const path = g.dimensions.requestPath || "";
+    // game.html 과 장 바로가기(ch2.html…)는 게임, 나머지(첫 화면, index.html)는 투어
+    if (/game|ch\d/.test(path)) days[d].game += g.count; else days[d].tour += g.count;
+    days[d].visits += (g.sum || {}).visits || 0;
+  }
+  const refs = (acc.byRef || []).map((g) => ({ host: g.dimensions.refererHost || "", visits: (g.sum || {}).visits || 0 })).filter((x) => x.visits);
+  return { days: Object.values(days), refs };
 }

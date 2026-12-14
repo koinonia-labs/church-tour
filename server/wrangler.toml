@@ -7,6 +7,10 @@ compatibility_date = "2026-11-01"
 [vars]
 # 접속을 허용할 사이트 주소. 비우면 어디서나 접속할 수 있습니다.
 ALLOWED_ORIGINS = "https://koinonia-labs.github.io,https://hhong0326.github.io,http://localhost:8080"
+# status.html 의 방문 수: Cloudflare 계정 번호 (npx wrangler whoami 의 Account ID). 비밀값은 아래 둘을 wrangler secret put 으로 넣습니다
+#   STATUS_PASSWORD     status.html 비밀번호 (없으면 status.html 이 열리지 않음)
+#   CF_ANALYTICS_TOKEN  Account Analytics: Read 권한만 준 API 토큰 (없으면 방문 수는 빼고 인원만)
+CF_ACCOUNT_ID = "9ff2dc459d9f4e1e004e0d2dfcfa268f"
 
 [[durable_objects.bindings]]
 name = "ROOM"

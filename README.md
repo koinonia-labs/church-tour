@@ -109,7 +109,13 @@ npx wrangler deploy     # 나온 주소를 config.js 의 game.multi.server 에 w
 ```
 `server/wrangler.toml` 의 `ALLOWED_ORIGINS` 에 우리 사이트 주소를 적어 두면 다른 사이트에서는 접속할 수 없습니다.
 
-**지금 인원 보기**: `status.html` 을 열면 구역(`zone`, `zones`)마다 지금 몇 명이 함께하기에 들어와 있는지 10초마다 보여 줍니다. 서버는 방마다 숫자 하나(`/count/방이름`)만 알려 주고 기록을 남기지 않아서, 지나간 시간의 인원은 볼 수 없습니다. 주소를 아는 사람만 들어오는 관리용 화면이라 게임 어디에도 링크를 걸지 않습니다.
+**지금 인원과 방문 수 보기**: `status.html` 은 관리용 화면입니다 (게임 어디에도 링크를 걸지 않음). 비밀번호를 넣으면 구역(`zone`, `zones`)마다 지금 몇 명이 함께하기에 있는지 10초마다, 최근 7일 방문 수와 어디서 들어왔는지 5분마다 보여 줍니다. 서버는 숫자만 알려 주고 저장하지 않으며, 방문 수는 그때마다 Cloudflare Web Analytics 에서 읽어 옵니다.
+```
+cd server
+npx wrangler secret put STATUS_PASSWORD      # status.html 비밀번호 (없으면 열리지 않음. 같은 곳에서 10분에 5번 틀리면 10분 막힘)
+npx wrangler secret put CF_ANALYTICS_TOKEN   # 방문 수를 보려면: Account Analytics: Read 권한만 준 API 토큰
+```
+`wrangler.toml` 의 `CF_ACCOUNT_ID` 에 계정 번호(`npx wrangler whoami`)를 적고, 페이지에는 아래 "방문 수" 처럼 `config.js` 에 사이트 토큰을 넣어야 방문이 쌓입니다.
 
 ## 초대장
 
