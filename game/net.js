@@ -32,7 +32,8 @@ function netConnect() {
     else if (m.t === "pos") addOther(m);
     else if (m.t === "leave") delete others[m.id];
     else if (m.t === "emo" && others[m.id]) { others[m.id].emo = MULTI.emotes[m.e] || ""; others[m.id].emoUntil = performance.now() + 2500; }
-    else if (m.t === "chat" && others[m.id] && typeof m.text === "string") { others[m.id].emo = m.text.slice(0, 40); others[m.id].emoUntil = performance.now() + chatMs(m.text); }
+    // 한마디(multi.chat)를 꺼 둔 게임은 다른 데서 보낸 한마디도 그리지 않는다 (서버는 누구나 보낼 수 있어서, 레드팀 1번)
+    else if (m.t === "chat" && MULTI.chat && others[m.id] && typeof m.text === "string") { others[m.id].emo = m.text.slice(0, 40); others[m.id].emoUntil = performance.now() + chatMs(m.text); }
     updateCount();
   };
   ws.onclose = function () { net.ws = null; others = {}; updateCount(); if (net.inZone) netRetry(); };
