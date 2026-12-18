@@ -181,7 +181,7 @@ function bDraw() {
   var slide = reduce ? 0 : Math.max(0, 1 - (now - B.t0) / 450), bob = reduce ? 0 : (now / 400 | 0) % 2;
   g.fillStyle = "rgba(0,0,0,.15)"; g.fillRect(12, 49, 20, 3); g.fillRect(96 + Math.round(slide * 60), 49, 20, 3);
   g.drawImage(personImg(st.look, "right", 0), 0, 0, 16, 16, 6, 18, 32, 32);
-  g.drawImage(personImg(e.look, "left", slide > 0 && (now / 120 | 0) % 2 ? 1 : 0), 0, 0, 16, 16, 90 + Math.round(slide * 60), 18 - (slide ? 0 : bob), 32, 32);
+  g.drawImage(personImg(e.look, "left", slide > 0 ? walkFrame(now) : 0), 0, 0, 16, 16, 90 + Math.round(slide * 60), 18 - (slide ? 0 : bob), 32, 32);
   if (B.mode === "fold") {
     var f = B.folds;
     if (f === 0) { g.fillStyle = "#2a2420"; g.fillRect(33, 31, 8, 8); g.fillStyle = "#fbf7ee"; g.fillRect(34, 32, 6, 6); }

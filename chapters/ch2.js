@@ -25,7 +25,7 @@
   var MYEONGGI = { hair: "#2b2b2b", shirt: "#2e7d4f", pants: "#2c3446" };
   // 엔딩 "마지막 리허설": 무대 위 자리(x)와 차례. 1장·2장에서 만난 사람과 물건(종이비행기, 탁구공, 별)이 다 돌아온다
   var ENDING_CAST = {
-    zion: { look: ZION, x: 34 }, hajun: { look: HAJUN, x: 54 }, kid: { look: KID, x: 74 }, myeonggi: { look: MYEONGGI, x: 96 },
+    zion: { look: ZION, x: 25 }, hajun: { look: HAJUN, x: 51 }, kid: { look: KID, x: 77 }, myeonggi: { look: MYEONGGI, x: 103 },   // 사람을 2배로 그려서 26칸씩 띄움
   };
   var ENDING = [
     { who: "바울", fx: "dark", say: ["자, 불 끄고… 별 켜 주세요!", "성탄 연극, 처음부터 갑니다. 큐!"] },

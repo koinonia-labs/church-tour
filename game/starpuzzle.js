@@ -81,7 +81,7 @@ MINI.starpuzzle = {
     // 도와주는 사람 (오른쪽 아래) 과 날아가는 마지막 조각
     var h = B.opt.helper;
     if (h && h.look && (B.mode === "wait" || B.mode === "kid" || B.mode === "lit")) {
-      g.drawImage(personImg(h.look, "left", 0), 0, 0, 16, 16, 100, 38, 24, 24);
+      g.drawImage(personImg(h.look, "left", 0), 0, 0, 16, 16, 94, 30, 32, 32);   // 사람은 정수배(2배)로만 키운다
       if (B.mode === "kid") {
         var k2 = Math.min(1, (now - B.kidT) / 650), top = this.mid(0), sx = 106, sy = 44;
         var tt2 = this.tri(0).map(function (p) { return [p[0] - top[0] + sx + (top[0] - sx) * k2, p[1] - top[1] + sy + (top[1] - sy) * k2]; });

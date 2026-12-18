@@ -52,7 +52,7 @@ MINI.stagelight = {
     g.fillStyle = "#e6bcac"; g.fillRect(0, 46, 128, 26);   // 무대 바닥
     g.fillStyle = "#d3a594"; g.fillRect(0, 46, 128, 1);
     // 무대 위 사람들 (gameOpt.actors)
-    (B.opt.actors || []).forEach(function (look, i) { g.drawImage(personImg(look, "down", 0), 0, 0, 16, 16, 22 + i * 32, 34, 24, 24); });
+    (B.opt.actors || []).forEach(function (look, i) { g.drawImage(personImg(look, "down", 0), 0, 0, 16, 16, 18 + i * 32, 26, 32, 32); });
     this.X.forEach(function (x, i) {
       var on = B.mode === "done" || (B.lit === i && now - B.litT < 420);
       if (on) {

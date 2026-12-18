@@ -49,7 +49,8 @@ MINI.scene = {
     ids.forEach(function (id, i) {
       var c = cast[id], t = Math.min(1, (now - B.on[id]) / 400), x = reduce ? c.x : c.x + (1 - t) * (c.x < 64 ? -30 : 30);
       var hop = (fx.bow || fx.newyear) && !reduce ? Math.abs(Math.sin((now - (fx.newyear || fx.bow)) / 220 + i)) * 2 : 0;
-      g.drawImage(personImg(c.look, "down", 0), 0, 0, 16, 16, Math.round(x) - 12, 34 - hop, 24, 24);
+      var z = Object.keys(cast).length > 4 ? 1 : 2;   // 사람은 정수배로만: 넷까지는 2배, 더 많으면(3장 일곱 명) 겹치지 않게 1배. 발은 같은 높이(58)
+      g.drawImage(personImg(c.look, "down", 0), 0, 0, 16, 16, Math.round(x) - 8 * z, 58 - 16 * z - Math.round(hop), 16 * z, 16 * z);
     });
   },
   // 송구영신예배: 십자가 벽, 강대상, 카운트다운 숫자, 새해 불꽃
@@ -109,7 +110,8 @@ MINI.scene = {
     ids.forEach(function (id, i) {
       var c = cast[id], t = Math.min(1, (now - B.on[id]) / 400), x = reduce ? c.x : c.x + (1 - t) * (c.x < 64 ? -30 : 30);
       var hop = fx.bow && !reduce ? Math.abs(Math.sin((now - fx.bow) / 220 + i)) * 2 : 0;
-      g.drawImage(personImg(c.look, "down", 0), 0, 0, 16, 16, Math.round(x) - 12, 34 - hop, 24, 24);
+      var z = Object.keys(cast).length > 4 ? 1 : 2;   // 사람은 정수배로만: 넷까지는 2배, 더 많으면(3장 일곱 명) 겹치지 않게 1배. 발은 같은 높이(58)
+      g.drawImage(personImg(c.look, "down", 0), 0, 0, 16, 16, Math.round(x) - 8 * z, 58 - 16 * z - Math.round(hop), 16 * z, 16 * z);
     });
     // 종이비행기: 하준이 쪽에서 별까지
     if (fx.plane && cast.hajun) {

@@ -333,6 +333,7 @@ var BODY = [
   "...oppppppppo..."];
 var LEGS0 = ["...opppoopppo...", "...offo..offo...", "....oo....oo...."];
 var LEGS1 = ["...opppoopppo...", "...offo..oppo...", "....oo...offo..."];
+var LEGS2 = ["...opppoopppo...", "...oppo..offo...", "...offo...oo...."];   // 반대쪽 발 (그림을 통째로 뒤집지 않으려고 따로 둔다)
 var HEAD_DOWN = ["................", ".....oooooo.....", "....ohhhhhho....", "...ohhhhhhhho...", "...ohhhhhhhho...",
   "...ohssssssho...", "...osesssseso...", "....osssssso....", ".....oossoo....."];
 var HEAD_UP = ["................", ".....oooooo.....", "....ohhhhhho....", "...ohhhhhhhho...", "...ohhhhhhhho...",
@@ -342,11 +343,19 @@ var SIDE = ["................", ".....ooooo......", "....ohhhhho.....", "...ohhh
   "....occcccco....", "....occcdcco....", "....occcscco....", "....oppppppo...."];
 var SIDE_LEGS0 = ["....opppppo.....", ".....offfo......", ".....oooo......."];
 var SIDE_LEGS1 = ["...opppoppo.....", "...offo.offo....", "...oo....oo....."];
+// 옆으로 걸을 때: 벌린 다리 중 뒤쪽 다리는 어둡게(q), 손은 앞뒤로 흔든다. 두 걸음이 서로 달라 양발을 번갈아 내는 것처럼 보인다
+var SIDE_LEGS1A = ["...oqqqoppo.....", "...offo.offo....", "...oo....oo....."];
+var SIDE_LEGS1B = ["...opppoqqo.....", "...offo.offo....", "...oo....oo....."];
+function sideArm(d, s) { var r = SIDE.slice(); r[10] = d; r[11] = s; return r; }
+// 걷기 네 장: 0 서기, 1 한 발, 2 서기(0 과 같음), 3 반대 발. 걷는 차례는 walkFrame
 var POSE = {
-  down: [HEAD_DOWN.concat(BODY, LEGS0), HEAD_DOWN.concat(BODY, LEGS1)],
-  up: [HEAD_UP.concat(BODY, LEGS0), HEAD_UP.concat(BODY, LEGS1)],
-  right: [SIDE.concat(SIDE_LEGS0), SIDE.concat(SIDE_LEGS1)]
+  down: [HEAD_DOWN.concat(BODY, LEGS0), HEAD_DOWN.concat(BODY, LEGS1), HEAD_DOWN.concat(BODY, LEGS0), HEAD_DOWN.concat(BODY, LEGS2)],
+  up: [HEAD_UP.concat(BODY, LEGS0), HEAD_UP.concat(BODY, LEGS1), HEAD_UP.concat(BODY, LEGS0), HEAD_UP.concat(BODY, LEGS2)],
+  right: [SIDE.concat(SIDE_LEGS0), sideArm("....occccdco....", "....occccsco....").concat(SIDE_LEGS1A),
+    SIDE.concat(SIDE_LEGS0), sideArm("....occdccco....", "....occsccco....").concat(SIDE_LEGS1B)]
 };
+// 시간으로 걷는 사람(다른 접속자, 걸어 나가는 사람)의 그림 차례: 한 발, 서기, 반대 발, 서기
+function walkFrame(now) { return [1, 0, 3, 0][(now / 120 | 0) % 4]; }
 function shade(hex, k) {
   var n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
   return "rgb(" + Math.round(r * k) + "," + Math.round(g * k) + "," + Math.round(b * k) + ")";
@@ -372,11 +381,11 @@ function personImg(look, dir, frame) {
   if (spriteCache[key]) return spriteCache[key];
   var shirt = look.shirt || "#3a6fb5", side = dir === "left" ? "right" : dir, flip = dir === "left";
   var pants = look.pants || "#3b4252";
-  var pal = { o: "#2a2420", h: look.hair || "#2b2b2b", s: "#f2c9a0", e: "#2a2420", c: shirt, d: shade(shirt, 0.75), p: pants, f: look.shoes || "#3a3a3a",
+  var pal = { o: "#2a2420", h: look.hair || "#2b2b2b", s: "#f2c9a0", e: "#2a2420", c: shirt, d: shade(shirt, 0.75), p: pants, q: shade(pants, 0.72), f: look.shoes || "#3a3a3a",
     k: typeof look.skirt === "string" ? look.skirt : shade(shirt, 0.62) };
   var rows = POSE[side][frame].slice(), over = (HAIR[look.style] || {})[side] || {};
   Object.keys(over).forEach(function (y) { rows[y] = over[y]; });
-  if (look.skirt) { rows[12] = SKIRT[side]; rows[13] = SKIRT[side]; rows[14] = rows[14].replace(/p/g, "s"); }
+  if (look.skirt) { rows[12] = SKIRT[side]; rows[13] = SKIRT[side]; rows[14] = rows[14].replace(/[pq]/g, "s"); }
   // 덧그림 (원래 줄 번호 기준): 후드 끈
   var pts = [];
   if (look.accent) (side === "up" ? [[3, 10], [12, 10]] : side === "down" ? [[6, 10], [6, 11], [9, 10], [9, 11], [3, 10], [12, 10]] : [[5, 11], [6, 11], [7, 11]]).forEach(function (q) { pts.push([q[0], q[1], look.accent]); });

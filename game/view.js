@@ -78,13 +78,10 @@ function draw() {
   var now = performance.now();
   list.forEach(function (it) {
     if (it.me) {
-      // 걷는 동안 반 칸은 다리를 벌린 그림. 위아래로 걸을 때는 한 걸음마다 좌우를 뒤집어 양발을 번갈아 낸다
-      var p = at(px, py - 0.25), fr = P.moving && k < 0.5 ? 1 : 0;
+      // 걷는 동안 반 칸은 발을 낸 그림, 한 걸음마다 발을 바꾼다 (걷기 네 장). 두 발이 모이는 반 칸은 몸이 한 화소 올라가 통통 걷는다
+      var p = at(px, py - 0.25), fr = P.moving && k < 0.5 ? (P.step ? 3 : 1) : 0;
       shadow(p);
-      var img = personImg(st.look, P.dir, fr);
-      if (fr && P.step && (P.dir === "up" || P.dir === "down")) {
-        ctx.save(); ctx.translate(p[0] + 16, p[1]); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0); ctx.restore();
-      } else ctx.drawImage(img, p[0], p[1]);
+      ctx.drawImage(personImg(st.look, P.dir, fr), p[0], p[1] - (P.moving && !fr && !reduce ? 1 : 0));
       if (myEmo && now < myEmo.until) bubble(myEmo.text, p[0], p[1], "me");
       return;
     }
@@ -92,7 +89,8 @@ function draw() {
       var ot = it.other, q0 = at(ot.dx, ot.dy - 0.25), mv = Math.abs(ot.dx - ot.x) + Math.abs(ot.dy - ot.y) > 0.05;
       shadow(q0);
       ctx.globalAlpha = 0.9;
-      ctx.drawImage(personImg(ot.look, ot.dir, mv && (now / 120 | 0) % 2 ? 1 : 0), q0[0], q0[1]);
+      var of = mv ? walkFrame(now) : 0;
+      ctx.drawImage(personImg(ot.look, ot.dir, of), q0[0], q0[1] - (mv && !of && !reduce ? 1 : 0));
       ctx.globalAlpha = 1;
       if (ot.emo && now < ot.emoUntil) bubble(ot.emo, q0[0], q0[1], "o" + it.id);
       return;
@@ -101,7 +99,8 @@ function draw() {
     if (o.type === "person") {
       q = at(o.x, o.y - 0.25);
       shadow(q);
-      ctx.drawImage(personImg(o.look, o.dir || "down", o.leaving && (now / 120 | 0) % 2 ? 1 : 0), q[0], q[1]);
+      var lf = o.leaving ? walkFrame(now) : 0;
+      ctx.drawImage(personImg(o.look, o.dir || "down", lf), q[0], q[1] - (o.leaving && !lf && !reduce ? 1 : 0));
       if (o.cry && !st.given[o.id] && (now / 400 | 0) % 2) { var ky = o.look && o.look.kid ? 2 : 0; ctx.fillStyle = "#5dade2"; ctx.fillRect(q[0] + 4, q[1] + 8 + ky, 1, 2); ctx.fillRect(q[0] + 11, q[1] + 9 + ky, 1, 2); }
       // 돌려받은 물건을 품에 안고 있다 (시온이의 파란 성경책)
       if (o.give && st.given[o.id] && itemImg(o.give.need)) ctx.drawImage(itemImg(o.give.need), 0, 0, 16, 16, q[0] + 5, q[1] + 9, 6, 6);
