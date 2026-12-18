@@ -13,7 +13,7 @@ function startMini(id, onWin, opt) {
   function go() {
     $("cv").classList.remove("flash"); busyUntil = 0;
     $("bTag").textContent = mg.tag || "미니게임"; $("bName").textContent = mg.title || "";
-    $("bBond").hidden = true; $("battle").hidden = false; B.t0 = performance.now(); bHud();
+    $("bBond").hidden = true; $("battle").hidden = false; bFit(); B.t0 = performance.now(); bHud();
     mg.start(B);
   }
   if (!mg.flash) return go();

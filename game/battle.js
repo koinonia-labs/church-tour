@@ -23,6 +23,22 @@ function checkEncounter() {
     return startBattle(e, true);
   }
 }
+// 만남·미니게임 화면(128x72)도 도트 한 칸을 실제 화소 정수배로 (view.js resize 와 같은 까닭). 테두리와 왼쪽 자리도 화소에 맞춘다
+function bFit() {
+  var c = $("bCv"), box = $("battle");
+  if (box.hidden) return;
+  var dpr = window.devicePixelRatio || 1, cs = getComputedStyle(box);
+  var avail = Math.min(520, box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) - 8;   // 테두리 4px 양쪽
+  var dot = Math.max(1, Math.floor(avail * dpr / 128)), w = 128 * dot / dpr;
+  // 테두리는 자리를 차지하지 않는 그림자로 (4px 가 2.625배 화면에서 10.5화소처럼 끊겨 캔버스를 반 화소 밀지 않게)
+  c.style.border = "0"; c.style.borderRadius = "8px"; c.style.boxShadow = "0 0 0 4px var(--cocoa)"; c.style.margin = "4px 0";
+  c.style.width = w + "px"; c.style.height = 72 * dot / dpr + "px";
+  c.style.alignSelf = "flex-start"; c.style.marginLeft = "0px";
+  var left = box.getBoundingClientRect().left + (box.clientWidth - w) / 2, top = c.getBoundingClientRect().top;
+  c.style.marginLeft = (Math.round(left * dpr) / dpr - c.getBoundingClientRect().left) + "px";
+  c.style.marginTop = 4 + (Math.round(top * dpr) / dpr - top) + "px";
+}
+window.addEventListener("resize", bFit);
 function startBattle(e, first) {
   held = []; busyUntil = performance.now() + 5000;   // 번쩍이는 동안 움직이지 않게
   B = { e: e, mode: "idle", t0: 0, info: "" };
@@ -30,7 +46,7 @@ function startBattle(e, first) {
   function go() {
     $("cv").classList.remove("flash"); busyUntil = 0;
     $("bTag").textContent = e.tag || ""; $("bName").textContent = e.name;
-    $("battle").hidden = false; B.t0 = performance.now(); bHud(); chipSwap(BATTLE_BGM);
+    $("battle").hidden = false; bFit(); B.t0 = performance.now(); bHud(); chipSwap(BATTLE_BGM);
     talk("", [first ? (e.appear || "앗! " + encCall(e) + "가 튀어나왔다!") : encCall(e) + "와 다시 놀아요!"], function () {
       talk(e.name, first ? (e.intro || []) : [], battleMenu);
     });
