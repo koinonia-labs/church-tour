@@ -71,7 +71,7 @@ function pongDraw(g, now) {
   if (dark) {
     g.fillStyle = "rgba(10,10,20,.84)"; g.fillRect(0, 0, 128, 72);
     // 내 작은 조명: 내 둘레만 작게. 공은 라켓 가까이 와서야 보이고, 그 앞은 "통" 소리와 튀는 빛으로
-    g.fillStyle = "rgba(255,230,140,.16)"; g.beginPath(); g.arc(22, 38, 20, 0, Math.PI * 2); g.fill();
+    dotCircle(g, 22, 38, 20, "rgba(255,230,140,.16)");
     if (p.bT && now - p.bT < 160) { g.fillStyle = "#fffbe6"; g.fillRect(Math.round(p.bX) - 2, 47, 5, 2); g.fillRect(Math.round(p.bX), 45, 1, 6); }
     if (ball && ball[0] < 40) pongBall(g, ball);
   } else if (ball) pongBall(g, ball);

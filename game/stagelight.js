@@ -57,7 +57,7 @@ MINI.stagelight = {
       var on = B.mode === "done" || (B.lit === i && now - B.litT < 420);
       if (on) {
         g.fillStyle = self.COL[i]; g.globalAlpha = 0.45;
-        g.beginPath(); g.moveTo(x - 3, 10); g.lineTo(x + 3, 10); g.lineTo(x + 14, 66); g.lineTo(x - 14, 66); g.closePath(); g.fill();
+        dotPoly(g, [[x - 3, 10], [x + 3, 10], [x + 14, 66], [x - 14, 66]]);
         g.globalAlpha = 1;
       }
       // 조명 기구

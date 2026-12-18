@@ -50,35 +50,33 @@ MINI.starpuzzle = {
       }, reduce ? 0 : 700);
     });
   },
-  fillTri: function (g, t, dx, dy, k) {
-    g.beginPath();
-    t.forEach(function (p, j) { var x = dx + (p[0] - dx) * k, y = dy + (p[1] - dy) * k; g[j ? "lineTo" : "moveTo"](x, y); });
-    g.closePath();
-  },
+  // 세모 조각을 도트로 칠한다 (art.js dotPoly)
+  fillTri: function (g, t, color) { dotPoly(g, t, color); },
   draw: function (g, now, B) {
     var self = this;
     bRoom(g);
     var lit = B.mode === "lit", glow = lit && !reduce ? 0.5 + 0.5 * Math.sin((now - B.litT) / 150) : 1;
-    if (lit) { g.fillStyle = "rgba(255,230,140," + (0.25 + 0.2 * glow) + ")"; g.beginPath(); g.arc(this.CX, this.CY, 34, 0, Math.PI * 2); g.fill(); }
+    if (lit) dotCircle(g, this.CX, this.CY, 34, "rgba(255,230,140," + (0.25 + 0.2 * glow) + ")");
     // 별 빈자리 (테두리) 와 끼운 조각
-    starPath(g, this.CX, this.CY, this.R1 + 1.5, this.R2 + 1); g.fillStyle = "#2a2420"; g.fill();
-    starPath(g, this.CX, this.CY, this.R1, this.R2); g.fillStyle = "#e6dcc6"; g.fill();
+    var outline = starPts(this.CX, this.CY, this.R1 + 1, this.R2 + 0.6);
+    dotPoly(g, outline, "#e6dcc6");
     for (var i = 0; i < 5; i++) {
       var t = this.tri(i);
-      if (B.placed[i]) { this.fillTri(g, t, 0, 0, 1); g.fillStyle = lit ? "#ffe27a" : "#f6cf4a"; g.fill(); }
+      if (B.placed[i]) this.fillTri(g, t, lit ? "#ffe27a" : "#f6cf4a");
     }
     // 가운데: 다 맞추면 노랗게
-    g.beginPath(); for (var k = 0; k < 5; k++) { var p = this.pt(2 * k + 1, this.R2); g[k ? "lineTo" : "moveTo"](p[0], p[1]); } g.closePath();
-    g.fillStyle = lit ? "#ffe27a" : "#d6c9b0"; g.fill();
+    var mid = []; for (var k = 0; k < 5; k++) mid.push(this.pt(2 * k + 1, this.R2));
+    dotPoly(g, mid, lit ? "#ffe27a" : "#d6c9b0");
+    dotEdge(g, outline, "#2a2420");   // 한 화소 테두리는 조각을 칠한 뒤에 (조각이 선을 덮지 않게)
     // 고르는 자리: 놋쇠색으로 깜빡
     if (B.mode === "pick" && (reduce || (now / 300 | 0) % 2)) {
-      this.fillTri(g, this.tri(B.sel), 0, 0, 1); g.fillStyle = "rgba(224,173,78,.75)"; g.fill();
+      this.fillTri(g, this.tri(B.sel), "rgba(224,173,78,.75)");
     }
     // 지금 끼울 조각: 왼쪽 아래에 같은 방향으로
     if (B.mode === "pick" && B.queue.length) {
       var w = B.queue[0], c = this.mid(w), tt = this.tri(w).map(function (p) { return [p[0] - c[0] + 16, p[1] - c[1] + 56]; });
       g.fillStyle = "#2a2420"; g.fillRect(4, 44, 24, 24); g.fillStyle = "#fbf7ee"; g.fillRect(5, 45, 22, 22);
-      this.fillTri(g, tt, 0, 0, 1); g.fillStyle = "#f6cf4a"; g.fill();
+      this.fillTri(g, tt, "#f6cf4a");
     }
     // 도와주는 사람 (오른쪽 아래) 과 날아가는 마지막 조각
     var h = B.opt.helper;
@@ -87,7 +85,7 @@ MINI.starpuzzle = {
       if (B.mode === "kid") {
         var k2 = Math.min(1, (now - B.kidT) / 650), top = this.mid(0), sx = 106, sy = 44;
         var tt2 = this.tri(0).map(function (p) { return [p[0] - top[0] + sx + (top[0] - sx) * k2, p[1] - top[1] + sy + (top[1] - sy) * k2]; });
-        self.fillTri(g, tt2, 0, 0, 1); g.fillStyle = "#f6cf4a"; g.fill();
+        self.fillTri(g, tt2, "#f6cf4a");
       }
     }
   }

@@ -63,7 +63,7 @@ MINI.scene = {
     if (fx.dove) {
       var dt = now - fx.dove, k = reduce ? 1 : Math.min(1, dt / 1600), e = 1 - (1 - k) * (1 - k);
       g.fillStyle = "rgba(255,240,180," + (0.22 * e) + ")";
-      g.beginPath(); g.moveTo(58, 0); g.lineTo(70, 0); g.lineTo(104, 72); g.lineTo(24, 72); g.closePath(); g.fill();
+      dotPoly(g, [[58, 0], [70, 0], [104, 72], [24, 72]]);
       var dx = Math.round(8 + (82 - 8) * e), dy = Math.round(30 - 18 * e - Math.sin(e * Math.PI) * 6 + (reduce ? 0 : Math.sin(now / 400)));
       var up = !reduce && (now / 160 | 0) % 2;
       (up ? ["..ww.....", "..www.ww.", "wwwwwwwwy", ".wwwwww..", "..www...."] : [".........", "......ww.", "wwwwwwwwy", ".wwwwww..", "..wwww..."]).forEach(function (r, y) {
@@ -100,7 +100,7 @@ MINI.scene = {
     var star = thingImg("bigstar");
     if (dark || bright) {
       g.fillStyle = "rgba(255,230,140," + (0.18 + bright * 0.2) + ")";
-      g.beginPath(); g.moveTo(58, 18); g.lineTo(70, 18); g.lineTo(96, 66); g.lineTo(32, 66); g.closePath(); g.fill();
+      dotPoly(g, [[58, 18], [70, 18], [96, 66], [32, 66]]);
     }
     g.save(); g.translate(64, 14); g.rotate(tilt); g.drawImage(star, -10, -10, 20, 20); g.restore();
     if (bright && !reduce && (now / 260 | 0) % 2) { g.fillStyle = "#fffbe6"; [[50, 8], [78, 10], [64, 2]].forEach(function (p) { g.fillRect(p[0], p[1] - 2, 1, 5); g.fillRect(p[0] - 2, p[1], 5, 1); }); }

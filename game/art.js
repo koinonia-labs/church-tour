@@ -144,7 +144,7 @@ var THING = {
   // 빈 별 틀 (starframe0~4): 찾은 조각 수만큼 아래 네 끝이 빛난다. 맨 위는 새 친구의 자리라 비어 있다
   starframe0: function (R, g) { starFrame(g, 0); }, starframe1: function (R, g) { starFrame(g, 1); }, starframe2: function (R, g) { starFrame(g, 2); },
   starframe3: function (R, g) { starFrame(g, 3); }, starframe4: function (R, g) { starFrame(g, 4); },
-  bigstar: function (R, g) { R(7, 0, 2, 16, "rgba(255,230,140,.35)"); R(0, 7, 16, 2, "rgba(255,230,140,.35)"); starPath(g, 8, 8, 7, 3); g.fillStyle = "#2a2420"; g.fill(); starPath(g, 8, 8, 6, 2.5); g.fillStyle = "#f6cf4a"; g.fill(); R(7, 4, 2, 2, "#fff6cf"); },
+  bigstar: function (R, g) { R(7, 0, 2, 16, "rgba(255,230,140,.35)"); R(0, 7, 16, 2, "rgba(255,230,140,.35)"); var s = starPts(8, 8, 7.5, 3.2); dotPoly(g, s, "#f6cf4a"); dotEdge(g, s, "#2a2420"); R(7, 4, 2, 2, "#fff6cf"); },
   // 새해 말씀 카드 상자 (3장 복선)
   cardbox: function (R) { R(2, 6, 12, 9, "#2a2420"); R(3, 7, 10, 7, "#a8703f"); R(2, 4, 12, 3, "#2a2420"); R(3, 5, 10, 1, "#c98d4f"); R(5, 2, 3, 3, "#fbf7ee"); R(9, 3, 3, 2, "#fbf7ee"); R(6, 10, 4, 2, "#e0ad4e"); },
   // 창가에 떨어진 표어 조각 (3장 복선)
@@ -167,18 +167,68 @@ var TALL = {
 };
 function starFrame(g, n) {
   function pt(k, r) { var a = -Math.PI / 2 + k * Math.PI / 5; return [8 + r * Math.cos(a), 8 + r * Math.sin(a)]; }
-  starPath(g, 8, 8, 7, 3); g.fillStyle = "#2a2420"; g.fill();
-  starPath(g, 8, 8, 6, 2.5); g.fillStyle = "#6f665c"; g.fill();
+  var s = starPts(8, 8, 7.5, 3.2);
+  dotPoly(g, s, "#6f665c");
   g.fillStyle = "#f6cf4a";
   [1, 4, 2, 3].slice(0, n).forEach(function (i) {   // 양옆 끝부터, 그다음 아래 두 끝
-    var a = pt(2 * i - 1, 2.5), b = pt(2 * i, 6), c = pt(2 * i + 1, 2.5);
-    g.beginPath(); g.moveTo(8, 8); g.lineTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.closePath(); g.fill();
+    var a = pt(2 * i - 1, 3.2), b = pt(2 * i, 7.5), c = pt(2 * i + 1, 3.2);
+    dotPoly(g, [[8, 8], a, b, c]);
   });
+  dotEdge(g, s, "#2a2420");   // 테두리는 맨 나중에 (조각 색이 선을 덮지 않게)
 }
-function starPath(g, cx, cy, r1, r2) {
-  g.beginPath();
-  for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? r2 : r1; g[i ? "lineTo" : "moveTo"](cx + r * Math.cos(a), cy + r * Math.sin(a)); }
-  g.closePath();
+// 도트로 채우기: 캔버스의 부드러운 경로(fill)는 가장자리를 반투명하게 번지게 해 도트 그림 안에서 흐려 보인다.
+// 대신 화소 가운데가 도형 안에 드는 칸만 칠한다 (줄마다 도형과 만나는 곳을 찾아 그 사이를 채움)
+function dotPoly(g, pts, color) {
+  var y0 = Infinity, y1 = -Infinity;
+  pts.forEach(function (p) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+  if (color) g.fillStyle = color;
+  for (var y = Math.floor(y0); y <= Math.ceil(y1); y++) {
+    var sy = y + 0.5, xs = [];
+    for (var i = 0; i < pts.length; i++) {
+      var a = pts[i], b = pts[(i + 1) % pts.length];
+      if ((a[1] <= sy) !== (b[1] <= sy)) xs.push(a[0] + (sy - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
+    }
+    xs.sort(function (p, q) { return p - q; });
+    for (var j = 0; j + 1 < xs.length; j += 2) {
+      var l = Math.ceil(xs[j] - 0.5), r = Math.floor(xs[j + 1] - 0.5);
+      if (r >= l) g.fillRect(l, y, r - l + 1, 1);
+    }
+  }
+}
+function dotCircle(g, cx, cy, rad, color) {
+  if (color) g.fillStyle = color;
+  for (var y = Math.floor(cy - rad); y <= Math.ceil(cy + rad); y++) {
+    var dy = y + 0.5 - cy, h = rad * rad - dy * dy;
+    if (h < 0) continue;
+    var w = Math.sqrt(h), l = Math.ceil(cx - w - 0.5), r = Math.floor(cx + w - 0.5);
+    if (r >= l) g.fillRect(l, y, r - l + 1, 1);
+  }
+}
+// 도형 테두리를 한 화소 선으로: 도형 안 칸 중 상하좌우 이웃이 밖인 칸을 칠한다 (작은 아이콘에서 겉·속 도형을 겹쳐 그리면 선이 끊긴다)
+var edgeCache = {};
+function dotEdge(g, pts, color) {
+  // 미니게임은 매 화면 다시 그리니, 같은 도형의 테두리 칸은 한 번만 찾아 둔다
+  var key = pts.map(function (p) { return p[0].toFixed(2) + "," + p[1].toFixed(2); }).join(" "), cells = edgeCache[key];
+  if (!cells) cells = edgeCache[key] = edgeCells(pts);
+  g.fillStyle = color;
+  for (var i = 0; i < cells.length; i += 2) g.fillRect(cells[i], cells[i + 1], 1, 1);
+}
+function edgeCells(pts) {
+  var out = [], c = document.createElement("canvas"), x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  pts.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+  x0 = Math.floor(x0) - 1; y0 = Math.floor(y0) - 1; c.width = Math.ceil(x1) - x0 + 2; c.height = Math.ceil(y1) - y0 + 2;
+  var m = c.getContext("2d");
+  dotPoly(m, pts.map(function (p) { return [p[0] - x0, p[1] - y0]; }), "#000");
+  var d = m.getImageData(0, 0, c.width, c.height).data, W = c.width;
+  function on(x, y) { return x >= 0 && y >= 0 && x < W && y < c.height && d[(y * W + x) * 4 + 3] > 0; }
+  for (var y = 0; y < c.height; y++) for (var x = 0; x < W; x++)
+    if (on(x, y) && (!on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1))) out.push(x + x0, y + y0);
+  return out;
+}
+function starPts(cx, cy, r1, r2) {
+  var p = [];
+  for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? r2 : r1; p.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  return p;
 }
 var ICON = {
   bible: function (R, g, col) {
