@@ -5,11 +5,18 @@
 /* ---------- 화면 크기 ---------- */
 function resize() {
   var box = $("screen"), W = box.clientWidth, H = box.clientHeight;
-  var tile = W < 520 ? W / 11 : Math.min(48, W / 13);   // 폰 세로에서는 가로 11칸
+  var want = W < 520 ? W / 11 : Math.min(48, W / 13);   // 폰 세로에서는 가로 11칸 안팎
+  // 도트 한 칸이 화면의 실제 화소 몇 개인지를 정수로 맞춘다 (2.2배처럼 끊기면 칸마다 굵기가 달라 걸을 때 윤곽이 울렁인다)
+  // 그래서 보이는 칸 수가 기기마다 조금 다르다 (390px 폰에서 11~12칸)
+  var dpr = window.devicePixelRatio || 1, dot = Math.max(1, Math.floor(want * dpr / TS)), tile = dot * TS / dpr;
   VW = Math.max(9, Math.floor(W / tile)); VH = Math.max(7, Math.ceil(H / tile));
   cv.width = VW * TS; cv.height = VH * TS;
-  cv.style.width = Math.round(VW * tile) + "px"; cv.style.height = Math.round(VH * tile) + "px";
-  $("bub").style.width = cv.style.width; $("bub").style.height = cv.style.height;
+  // 가운데 두기도 실제 화소 단위로 (반 화소 어긋나면 다시 번진다)
+  var cw = VW * TS * dot, ch = VH * TS * dot, left = Math.floor((W * dpr - cw) / 2) / dpr, top = Math.floor((H * dpr - ch) / 2) / dpr;
+  [cv, $("bub")].forEach(function (el) {
+    el.style.width = cw / dpr + "px"; el.style.height = ch / dpr + "px";
+    el.style.left = left + "px"; el.style.top = top + "px"; el.style.transform = "none";
+  });
   ctx.imageSmoothingEnabled = false;
 }
 window.addEventListener("resize", resize);
