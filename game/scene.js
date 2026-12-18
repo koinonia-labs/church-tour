@@ -10,7 +10,7 @@
 "use strict";
 
 MINI.scene = {
-  title: "마지막 리허설", tag: "성탄 발표회",
+  title: "마지막 리허설", tag: "성탄극",
   start: function (B) {
     B.on = {}; B.k = -1; B.fx = {}; B.mode = "scene"; B.info = "";
     if (B.opt.title) $("bName").textContent = B.opt.title;

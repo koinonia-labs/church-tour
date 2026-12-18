@@ -479,7 +479,7 @@ var pendingTicket = false;
 
 /* ---------- 초대장, 교환권 ---------- */
 function showCard(kind) {
-  var inv = G.invite || T.invite || {}, C = T.cafe || {};   // 장마다 초대장이 다를 수 있다 (2장: 성탄 발표회)
+  var inv = G.invite || T.invite || {}, C = T.cafe || {};   // 장마다 초대장이 다를 수 있다 (2장: 성탄극)
   $("ticket").hidden = kind !== "ticket";
   if (kind === "ticket") {
     $("ivT").textContent = "음료 교환권"; $("ivLines").textContent = "";
